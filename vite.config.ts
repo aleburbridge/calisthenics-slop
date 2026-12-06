@@ -34,9 +34,9 @@ export default defineConfig({
   base: BASE,
   plugins: [react(), cornerImagesPlugin()],
   build: {
-    // Build straight into the sibling folder that GitHub Pages serves at
+    // Build straight into the root-level folder that GitHub Pages serves at
     // stuffbyalex.net/calisthenics-slop/. Committed alongside this source.
-    outDir: '../calisthenics-slop',
+    outDir: '../../calisthenics-slop',
     emptyOutDir: true,
   },
 })

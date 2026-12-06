@@ -19,9 +19,9 @@ npm run dev
 npm run build
 ```
 
-This builds into `../calisthenics-slop/` (the folder GitHub Pages serves at
+This builds into `../../calisthenics-slop/` (the folder GitHub Pages serves at
 `/calisthenics-slop/`). Commit both this source folder and the regenerated
-`../calisthenics-slop/` output, then push — Pages redeploys automatically.
+`../../calisthenics-slop/` output, then push — Pages redeploys automatically.
 
 ## Supabase
 
