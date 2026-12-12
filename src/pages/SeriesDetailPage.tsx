@@ -2,6 +2,9 @@ import { Link, useParams } from 'react-router-dom';
 import { useApp } from '../AppContext';
 import { FIX_APT_SERIES_ID, SERIES_NAMES, beginnerGateDisplayString, gateDisplayString } from '../types';
 import type { Progression } from '../types';
+import { useFixAptGoals } from '../fixAptGoals';
+import type { FixAptGoal } from '../fixAptGoals';
+import { Spinner } from '../components/Spinner';
 
 export function SeriesDetailPage() {
   const { seriesId: seriesIdStr } = useParams();
@@ -11,6 +14,8 @@ export function SeriesDetailPage() {
   const progressions = app.progressionsFor(seriesId);
   const currentStep = app.currentStep(seriesId);
   const beginnerDone = app.beginnerDone(seriesId);
+  const isFixApt = seriesId === FIX_APT_SERIES_ID;
+  const aptGoals = useFixAptGoals(isFixApt);
 
   return (
     <div className="page">
@@ -19,7 +24,8 @@ export function SeriesDetailPage() {
         {progressions.length > 0 ? (
           <div className="step-list">
             {progressions.map(p => (
-              <StepRow key={p.id} progression={p} currentStep={currentStep} beginnerDone={beginnerDone} />
+              <StepRow key={p.id} progression={p} currentStep={currentStep} beginnerDone={beginnerDone}
+                aptGoal={isFixApt ? aptGoals.goalFor(p) : null} loadingAptGoal={aptGoals.loading} />
             ))}
           </div>
         ) : (
@@ -30,10 +36,12 @@ export function SeriesDetailPage() {
   );
 }
 
-function StepRow({ progression, currentStep, beginnerDone }: {
+function StepRow({ progression, currentStep, beginnerDone, aptGoal, loadingAptGoal }: {
   progression: Progression;
   currentStep: number;
   beginnerDone: boolean;
+  aptGoal: FixAptGoal | null;
+  loadingAptGoal: boolean;
 }) {
   const { step_number: step, series_id: seriesId, name, id } = progression;
   const alternating = seriesId === FIX_APT_SERIES_ID;
@@ -52,7 +60,11 @@ function StepRow({ progression, currentStep, beginnerDone }: {
       <span className="step-number">{String(step).padStart(2, '0')}</span>
       <div className="step-info">
         <h2>{name}</h2>
-        {!locked && <p>{beginner ? beginnerGateDisplayString(progression) : gateDisplayString(progression)}</p>}
+        {alternating ? (
+          <p>{loadingAptGoal ? <Spinner label="Loading workout goal" /> : aptGoal ? 'Goal · ' + aptGoal.text : 'Goal unavailable'}</p>
+        ) : !locked && (
+          <p>{beginner ? beginnerGateDisplayString(progression) : gateDisplayString(progression)}</p>
+        )}
       </div>
       {status && <span className={'badge' + (current ? ' badge-primary' : '')}>{status}</span>}
       <span className="chevron" aria-hidden="true">›</span>

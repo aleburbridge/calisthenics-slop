@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { supabase } from '../supabase';
 import { useApp } from '../AppContext';
-import { calcRecommended, isTimedHold, SERIES_NAMES } from '../types';
+import { calcRecommended, FIX_APT_SERIES_ID, isTimedHold, SERIES_NAMES } from '../types';
 import type { Progression } from '../types';
 
 interface Rec {
@@ -26,11 +26,16 @@ export function TodayWorkout() {
     async function load() {
       let lastSeriesId: number | undefined;
       if (guestLogs) {
-        lastSeriesId = progressions.find(p => p.id === guestLogs[0]?.progression_id)?.series_id;
+        const regularProgressions = new Map(progressions
+          .filter(progression => progression.series_id !== FIX_APT_SERIES_ID)
+          .map(progression => [progression.id, progression.series_id]));
+        const lastLog = guestLogs.find(log => regularProgressions.has(log.progression_id));
+        if (lastLog) lastSeriesId = regularProgressions.get(lastLog.progression_id);
       } else {
         const { data } = await supabase
           .from('workout_logs')
-          .select('logged_at, progressions(series_id)')
+          .select('logged_at, progressions!inner(series_id)')
+          .neq('progressions.series_id', FIX_APT_SERIES_ID)
           .order('logged_at', { ascending: false })
           .limit(1);
         const latest = data?.[0] as { progressions: { series_id: number } | null } | undefined;

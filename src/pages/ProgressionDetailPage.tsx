@@ -2,12 +2,16 @@ import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useApp } from '../AppContext';
 import { LogWorkoutModal } from '../components/LogWorkoutModal';
-import { beginnerGateDisplayString, gateDisplayString, logDisplayString, SERIES_NAMES } from '../types';
+import { Spinner } from '../components/Spinner';
+import { useFixAptGoals } from '../fixAptGoals';
+import { beginnerGateDisplayString, FIX_APT_SERIES_ID, gateDisplayString, isTimedHold, logDisplayString, SERIES_NAMES } from '../types';
 
 export function ProgressionDetailPage() {
   const { seriesId, progressionId } = useParams();
   const app = useApp();
   const progression = app.progressions.find(p => p.id === progressionId);
+  const isFixApt = progression?.series_id === FIX_APT_SERIES_ID;
+  const aptGoals = useFixAptGoals(isFixApt);
   const knownProgressionId = progression?.id;
   const { loadLogs } = app;
   const [showLog, setShowLog] = useState(false);
@@ -27,6 +31,7 @@ export function ProgressionDetailPage() {
   }
 
   const inBeginner = app.isBeginnerPhase(progression);
+  const aptGoal = isFixApt ? aptGoals.goalFor(progression) : null;
   const recentLogs = app.logs.filter(log => log.progression_id === progression.id).slice(0, 5);
 
   return (
@@ -34,10 +39,12 @@ export function ProgressionDetailPage() {
       <div className="page-inner">
         <Link to={'/series/' + seriesId} className="breadcrumb">‹ {SERIES_NAMES[progression.series_id - 1]}</Link>
         <div className="detail-heading">
-          <div className="detail-labels">
-            <span className="badge">Step {progression.step_number}</span>
-            {inBeginner && <span className="badge badge-primary">Beginner unlock</span>}
-          </div>
+          {!isFixApt && (
+            <div className="detail-labels">
+              <span className="badge">Step {progression.step_number}</span>
+              {inBeginner && <span className="badge badge-primary">Beginner unlock</span>}
+            </div>
+          )}
           <h1 className="page-title">{progression.name}</h1>
         </div>
 
@@ -61,7 +68,12 @@ export function ProgressionDetailPage() {
 
             <section className="card detail-card">
               <h2 className="section-heading">{inBeginner ? 'Beginner standard' : 'Progression goal'}</h2>
-              <p>{inBeginner ? beginnerGateDisplayString(progression) : gateDisplayString(progression)}</p>
+              {isFixApt ? (
+                <>
+                  <p>{aptGoals.loading ? <Spinner label="Loading workout goal" /> : aptGoal?.text ?? 'Goal unavailable'}</p>
+                  <p className="subtle">{isTimedHold(progression) ? 'Each logged hold adds 5 seconds.' : 'Each logged set adds 1 rep.'}</p>
+                </>
+              ) : <p>{inBeginner ? beginnerGateDisplayString(progression) : gateDisplayString(progression)}</p>}
               {inBeginner && <p className="subtle">To advance after unlocking, meet the next goal. {gateDisplayString(progression)}</p>}
             </section>
           </div>
@@ -90,7 +102,7 @@ export function ProgressionDetailPage() {
         <button className="btn btn-primary detail-action" onClick={() => setShowLog(true)}>Log workout</button>
       </div>
 
-      {showLog && <LogWorkoutModal progression={progression} onClose={() => setShowLog(false)} />}
+      {showLog && <LogWorkoutModal progression={progression} aptGoal={aptGoal} loadingAptGoal={aptGoals.loading} onClose={() => setShowLog(false)} />}
     </div>
   );
 }

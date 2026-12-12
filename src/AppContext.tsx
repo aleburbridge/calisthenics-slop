@@ -272,6 +272,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
     setCloudLogs(prev => [savedLog, ...prev]);
 
+    if (progression.series_id === FIX_APT_SERIES_ID) {
+      setHistoryRevision(revision => revision + 1);
+      return;
+    }
+
     const status = statusesRef.current.find(status => status.series_id === progression.series_id);
     const progress = progressAfterWorkout(progression, status, [savedLog, ...logsRef.current]);
     if (!progress) return;

@@ -25,7 +25,7 @@ export function SeriesCardLink({ seriesId, compact }: Props) {
     return (
       <Link className="nav-link" to={path} aria-current={isActive ? 'location' : undefined}>
         <span>{name}</span>
-        {!app.isLoadingData && <span className="nav-count">{step}/{total}</span>}
+        {!app.isLoadingData && !isAlternating && <span className="nav-count">{step}/{total}</span>}
       </Link>
     );
   }

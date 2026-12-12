@@ -2,20 +2,24 @@ import { useEffect, useRef, useState } from 'react';
 import { Modal } from './Modal';
 import { Spinner } from './Spinner';
 import { useApp } from '../AppContext';
+import type { FixAptGoal } from '../fixAptGoals';
 import type { Progression } from '../types';
 import { FIX_APT_SERIES_ID, beginnerGateDisplayString, calcRecommended, gateDisplayString, isTimedHold, isToday } from '../types';
 
 interface Props {
   progression: Progression;
+  aptGoal: FixAptGoal | null;
+  loadingAptGoal: boolean;
   onClose: () => void;
 }
 
-export function LogWorkoutModal({ progression, onClose }: Props) {
+export function LogWorkoutModal({ progression, aptGoal, loadingAptGoal, onClose }: Props) {
   const app = useApp();
 
+  const isFixApt = progression.series_id === FIX_APT_SERIES_ID;
   const inBeginner = app.isBeginnerPhase(progression);
   const step = app.currentStep(progression.series_id);
-  const isLocked = progression.series_id !== FIX_APT_SERIES_ID && (step === 0 ? progression.step_number > 1 : progression.step_number > step);
+  const isLocked = !isFixApt && (step === 0 ? progression.step_number > 1 : progression.step_number > step);
 
   const modeLabel = isLocked ? 'Practice log' : inBeginner ? 'Beginner unlock' : 'Log workout';
   const saveLabel = isLocked ? 'Save practice log' : inBeginner ? 'Attempt unlock' : 'Save workout';
@@ -27,29 +31,30 @@ export function LogWorkoutModal({ progression, onClose }: Props) {
   const isMastered = app.isMastered(progression.series_id);
 
   const recReps = (() => {
-    if (isMastered || isTimedHold(progression) || !lastPrevLog?.reps_completed) return null;
+    if (isFixApt || isMastered || isTimedHold(progression) || !lastPrevLog?.reps_completed) return null;
     const gate = inBeginner ? progression.beginner_reps : progression.gate_reps;
     if (!gate) return null;
     return calcRecommended(lastPrevLog.reps_completed, gate);
   })();
 
   const recSecs = (() => {
-    if (isMastered || !isTimedHold(progression) || !lastPrevLog?.seconds_completed) return null;
+    if (isFixApt || isMastered || !isTimedHold(progression) || !lastPrevLog?.seconds_completed) return null;
     const gate = inBeginner ? progression.beginner_seconds : progression.gate_seconds;
     if (!gate) return null;
     return calcRecommended(lastPrevLog.seconds_completed, gate);
   })();
 
   // ── Reps ──────────────────────────────────────────────────────────
-  const [reps, setReps] = useState(1);
-  const [repsTouched, setRepsTouched] = useState(false);
-
   // Seed slider to last set's reps once logs arrive (only if user hasn't touched slider)
   const lastLogReps = logs[0]?.reps_completed ?? null;
+  const defaultReps = aptGoal?.reps ?? lastLogReps;
+  const maxReps = isFixApt ? Math.max(50, aptGoal?.reps ?? 0, lastLogReps ?? 0) : 50;
+  const [reps, setReps] = useState(aptGoal?.reps ?? 1);
+  const [repsTouched, setRepsTouched] = useState(false);
+
   useEffect(() => {
-    if (repsTouched || lastLogReps == null) return;
-    setReps(lastLogReps);
-  }, [lastLogReps]); // eslint-disable-line react-hooks/exhaustive-deps
+    if (!repsTouched && defaultReps != null) setReps(defaultReps);
+  }, [defaultReps, repsTouched]);
 
   // ── Timer ─────────────────────────────────────────────────────────
   const [accumulated, setAccumulated] = useState(0);
@@ -90,12 +95,14 @@ export function LogWorkoutModal({ progression, onClose }: Props) {
   const timerSecs = isTimedHold(progression) ? currentSeconds : displaySecs;
   const mm = String(Math.floor(timerSecs / 60)).padStart(2, '0');
   const ss = String(timerSecs % 60).padStart(2, '0');
+  const canSave = !isFixApt || !isTimedHold(progression) || currentSeconds > 0;
 
   // ── Save ──────────────────────────────────────────────────────────
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   async function save() {
+    if (!canSave || saving) return;
     setSaving(true);
     setError(null);
     try {
@@ -143,7 +150,9 @@ export function LogWorkoutModal({ progression, onClose }: Props) {
       }}>
         <div className="modal-exercise-name">{progression.name}</div>
         <div style={{ fontSize: 'var(--fs-sm)', color: isLocked ? 'color-mix(in srgb, var(--ink) 60%, transparent)' : 'var(--primary)', marginTop: 4 }}>
-          {inBeginner ? beginnerGateDisplayString(progression) : gateDisplayString(progression)}
+          {isFixApt
+            ? loadingAptGoal ? <Spinner label="Loading workout goal" /> : aptGoal ? 'Goal · ' + aptGoal.text : 'Goal unavailable'
+            : inBeginner ? beginnerGateDisplayString(progression) : gateDisplayString(progression)}
         </div>
       </div>
 
@@ -192,7 +201,7 @@ export function LogWorkoutModal({ progression, onClose }: Props) {
             />
           </div>
 
-          {!isLocked && targetSecs != null && (
+          {!isFixApt && !isLocked && targetSecs != null && (
             <div className="gate-hint">
               <div className="gate-hint-bar" style={{ background: secsMet ? 'var(--primary)' : 'color-mix(in srgb, var(--ink) 20%, transparent)' }} />
               <div>
@@ -217,14 +226,14 @@ export function LogWorkoutModal({ progression, onClose }: Props) {
               type="range"
               id="set-reps"
               min={1}
-              max={50}
+              max={maxReps}
               step={1}
               value={reps}
               onChange={e => { setRepsTouched(true); setReps(Number(e.target.value)); }}
             />
             <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 4 }}>
               <span style={{ fontSize: 'var(--fs-sm)', color: 'color-mix(in srgb, var(--ink) 55%, transparent)' }}>1</span>
-              <span style={{ fontSize: 'var(--fs-sm)', color: 'color-mix(in srgb, var(--ink) 55%, transparent)' }}>50</span>
+              <span style={{ fontSize: 'var(--fs-sm)', color: 'color-mix(in srgb, var(--ink) 55%, transparent)' }}>{maxReps}</span>
             </div>
           </div>
 
@@ -237,7 +246,7 @@ export function LogWorkoutModal({ progression, onClose }: Props) {
             </div>
           )}
 
-          {!isLocked && targetSets != null && targetReps != null && (
+          {!isFixApt && !isLocked && targetSets != null && targetReps != null && (
             <div className="gate-hint">
               <div className="gate-hint-bar" style={{ background: repsMet ? 'var(--primary)' : 'color-mix(in srgb, var(--ink) 20%, transparent)' }} />
               <div>
@@ -266,7 +275,7 @@ export function LogWorkoutModal({ progression, onClose }: Props) {
       )}
 
       <div style={{ padding: '24px 16px 0' }}>
-        <button className="btn btn-primary" onClick={save} disabled={saving} aria-busy={saving} aria-label={saving ? 'Saving workout' : undefined}>
+        <button className="btn btn-primary" onClick={save} disabled={saving || !canSave} aria-busy={saving} aria-label={saving ? 'Saving workout' : undefined}>
           {saving ? <Spinner /> : saveLabel}
         </button>
       </div>

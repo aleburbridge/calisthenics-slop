@@ -6,7 +6,7 @@ import { ConfettiOverlay } from './ConfettiOverlay';
 import { LoadingScreen, Spinner } from './Spinner';
 import { Modal } from './Modal';
 import { DeleteHistoryDialog } from './DeleteHistoryDialog';
-import { SERIES_NAMES } from '../types';
+import { FIX_APT_SERIES_ID, SERIES_NAMES } from '../types';
 
 function getHeader(path: string) {
   if (path === '/about') return { title: 'About', backTo: '/' };
@@ -72,9 +72,11 @@ export function Layout() {
         <nav className="sidebar-nav" aria-label="Training">
           <NavLink to="/" className="nav-link nav-home" end>Training</NavLink>
           <p className="sidebar-label">Exercise series</p>
-          {SERIES_NAMES.map((name, index) => (
+          {SERIES_NAMES.slice(0, FIX_APT_SERIES_ID - 1).map((name, index) => (
             <SeriesCardLink key={name} seriesId={index + 1} compact />
           ))}
+          <p className="sidebar-label">For Alex</p>
+          <SeriesCardLink seriesId={FIX_APT_SERIES_ID} compact />
         </nav>
 
         <div className="sidebar-footer">
