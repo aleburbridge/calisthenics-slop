@@ -2,13 +2,18 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState } f
 import type { User } from '@supabase/supabase-js';
 import { supabase } from './supabase';
 import type { Progression, UserProgressionStatus, WorkoutLog } from './types';
-import { FIX_APT_SERIES_ID, fixAptStepForToday, isTimedHold, isToday } from './types';
+import { FIX_APT_SERIES_ID, fixAptStepForToday } from './types';
+import { guestUserId, readGuestData, updateGuestData, watchGuestData } from './guestStorage';
+import { progressAfterWorkout, withUpdatedStatus } from './progressionStatus';
+import guestProgressions from './guestProgressions.json';
 
 interface AppState {
   user: User | null;
+  isGuest: boolean;
   progressions: Progression[];
   userStatuses: UserProgressionStatus[];
   logs: WorkoutLog[];
+  historyRevision: number;
   isLoadingData: boolean;
   isLoadingAuth: boolean;
   authError: string | null;
@@ -20,9 +25,10 @@ interface AppActions {
   signIn: (email: string, password: string) => Promise<void>;
   signUp: (email: string, password: string) => Promise<void>;
   signOut: () => Promise<void>;
+  continueAsGuest: () => Promise<void>;
   clearAuthError: () => void;
-  loadData: () => Promise<void>;
   loadLogs: (progressionId: string) => Promise<void>;
+  deleteProgressionHistory: (progressionId: string) => Promise<void>;
   saveWorkout: (progression: Progression, sets: number | null, reps: number | null, seconds: number | null, notes: string | null) => Promise<void>;
   dismissUnlocked: () => void;
   currentStep: (seriesId: number) => number;
@@ -38,10 +44,18 @@ const AppContext = createContext<AppState & AppActions>(null as never);
 
 export function AppProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
-  const [progressions, setProgressions] = useState<Progression[]>([]);
-  const [userStatuses, setUserStatuses] = useState<UserProgressionStatus[]>([]);
-  const [logs, setLogs] = useState<WorkoutLog[]>([]);
-  const [isLoadingData, setIsLoadingData] = useState(false);
+  const [cloudProgressions, setCloudProgressions] = useState<Progression[]>([]);
+  const [cloudStatuses, setCloudStatuses] = useState<UserProgressionStatus[]>([]);
+  const [cloudLogs, setCloudLogs] = useState<WorkoutLog[]>([]);
+  const [historyRevision, setHistoryRevision] = useState(0);
+  const [guestData, setGuestData] = useState(readGuestData);
+  const userId = user?.id;
+  const isGuest = !user && guestData.active;
+  const progressions = isGuest ? guestProgressions : cloudProgressions;
+  const userStatuses = isGuest ? guestData.statuses : cloudStatuses;
+  const logs = isGuest ? guestData.logs : cloudLogs;
+  const [loadedUserId, setLoadedUserId] = useState<string | null>(null);
+  const isLoadingData = !!userId && loadedUserId !== userId;
   const [isLoadingAuth, setIsLoadingAuth] = useState(true);
   const [authError, setAuthError] = useState<string | null>(null);
   const [signUpSuccess, setSignUpSuccess] = useState(false);
@@ -54,6 +68,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   progressionsRef.current = progressions;
   const logsRef = useRef(logs);
   logsRef.current = logs;
+  const cloudUserIdRef = useRef(userId);
+  cloudUserIdRef.current = userId;
+  const latestLogRequest = useRef<{ userId: string; progressionId: string } | null>(null);
+
+  useEffect(() => watchGuestData(setGuestData), []);
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data: { session } }) => {
@@ -67,28 +86,35 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     return () => subscription.unsubscribe();
   }, []);
 
-  const loadData = useCallback(async () => {
-    const { data: { user: u } } = await supabase.auth.getUser();
-    if (!u) return;
-    setIsLoadingData(true);
-    const [{ data: progs }, { data: statuses }] = await Promise.all([
-      supabase.from('progressions').select('*').order('series_id').order('step_number'),
-      supabase.from('user_progression_status').select('*').eq('user_id', u.id),
-    ]);
-    if (progs) setProgressions(progs);
-    if (statuses) setUserStatuses(statuses);
-    setIsLoadingData(false);
-  }, []);
-
   useEffect(() => {
-    if (user) loadData();
-    else { setProgressions([]); setUserStatuses([]); setLogs([]); }
-  }, [user, loadData]);
+    if (!userId) {
+      setLoadedUserId(null);
+      setCloudProgressions([]);
+      setCloudStatuses([]);
+      setCloudLogs([]);
+      return;
+    }
+
+    let active = true;
+    Promise.all([
+      supabase.from('progressions').select('*').order('series_id').order('step_number'),
+      supabase.from('user_progression_status').select('*').eq('user_id', userId),
+    ]).then(([{ data: progs }, { data: statuses }]) => {
+      if (!active) return;
+      setCloudProgressions(progs ?? []);
+      setCloudStatuses(statuses ?? []);
+      setLoadedUserId(userId);
+    });
+    return () => { active = false; };
+  }, [userId]);
 
   const loadLogs = useCallback(async (progressionId: string) => {
+    if (!userId) return;
+    const request = { userId, progressionId };
+    latestLogRequest.current = request;
     const { data: { user: u } } = await supabase.auth.getUser();
-    if (!u) return;
-    setLogs([]);
+    if (u?.id !== userId || cloudUserIdRef.current !== userId || latestLogRequest.current !== request) return;
+    setCloudLogs([]);
     const { data } = await supabase
       .from('workout_logs')
       .select('*')
@@ -96,8 +122,36 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       .eq('progression_id', progressionId)
       .order('logged_at', { ascending: false })
       .limit(50);
-    if (data) setLogs(data);
-  }, []);
+    if (data && cloudUserIdRef.current === userId && latestLogRequest.current === request) setCloudLogs(data);
+  }, [userId]);
+
+  const deleteProgressionHistory = useCallback(async (progressionId: string) => {
+    if (!progressionsRef.current.some(progression => progression.id === progressionId)) {
+      throw new Error('Choose an available exercise progression.');
+    }
+
+    if (isGuest) {
+      const updated = await updateGuestData(data => {
+        if (!data.active) throw new Error('Your guest session ended.');
+        return { ...data, logs: data.logs.filter(log => log.progression_id !== progressionId) };
+      });
+      setGuestData(updated);
+      return;
+    }
+
+    if (!userId) throw new Error('Sign in to delete your workout history.');
+    const { error } = await supabase.from('workout_logs').delete()
+      .eq('user_id', userId)
+      .eq('progression_id', progressionId);
+    if (error) throw new Error(error.message);
+
+    const request = latestLogRequest.current;
+    if (request?.userId === userId && request.progressionId === progressionId) {
+      latestLogRequest.current = null;
+    }
+    setCloudLogs(previous => previous.filter(log => log.user_id !== userId || log.progression_id !== progressionId));
+    setHistoryRevision(revision => revision + 1);
+  }, [isGuest, userId]);
 
   // ── Helpers ────────────────────────────────────────────────────
 
@@ -138,57 +192,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     progressionsRef.current.filter(p => p.series_id === seriesId).sort((a, b) => a.step_number - b.step_number),
   []);
 
-  // ── Gate checks ────────────────────────────────────────────────
-
-  function isBeginnerMet(p: Progression, todayLogs: WorkoutLog[]): boolean {
-    if (p.beginner_seconds != null) {
-      const best = Math.max(0, ...todayLogs.map(l => l.seconds_completed ?? 0));
-      return best >= p.beginner_seconds;
-    }
-    if (p.beginner_sets != null && p.beginner_reps != null) {
-      const qualifying = todayLogs.filter(l => (l.reps_completed ?? 0) >= p.beginner_reps!).length;
-      return qualifying >= p.beginner_sets;
-    }
-    return true;
-  }
-
-  function isProgressionGateMet(p: Progression, todayLogs: WorkoutLog[]): boolean {
-    if (isTimedHold(p)) {
-      if (p.gate_seconds == null) return false;
-      const best = Math.max(0, ...todayLogs.map(l => l.seconds_completed ?? 0));
-      return best >= p.gate_seconds;
-    }
-    if (p.gate_sets == null || p.gate_reps == null) return false;
-    const qualifying = todayLogs.filter(l => (l.reps_completed ?? 0) >= p.gate_reps!).length;
-    return qualifying >= p.gate_sets;
-  }
-
-  // ── Local status updaters ──────────────────────────────────────
-
-  function applyLocalStatus(userId: string, seriesId: number, step: number, bDone: boolean) {
-    setUserStatuses(prev => {
-      const idx = prev.findIndex(s => s.series_id === seriesId);
-      const now = new Date().toISOString();
-      if (idx >= 0) {
-        const copy = [...prev];
-        copy[idx] = { ...copy[idx], current_step: step, beginner_done: bDone, unlocked_at: now };
-        return copy;
-      }
-      return [...prev, { id: crypto.randomUUID(), user_id: userId, series_id: seriesId, current_step: step, beginner_done: bDone, unlocked_at: now }];
-    });
-  }
-
-  function applyLocalBeginnerDone(seriesId: number) {
-    setUserStatuses(prev => {
-      const idx = prev.findIndex(s => s.series_id === seriesId);
-      if (idx < 0) return prev;
-      const copy = [...prev];
-      copy[idx] = { ...copy[idx], beginner_done: true };
-      return copy;
-    });
-  }
-
-  // ── Save workout ───────────────────────────────────────────────
+  const notifyUnlocked = useCallback((progression: Progression, step: number) => {
+    if (step === progression.step_number) return;
+    setJustUnlocked(progressionsRef.current.find(
+      p => p.series_id === progression.series_id && p.step_number === step,
+    ) ?? null);
+  }, []);
 
   const saveWorkout = useCallback(async (
     progression: Progression,
@@ -197,102 +206,113 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     seconds: number | null,
     notes: string | null,
   ) => {
+    const entry = {
+      progression_id: progression.id,
+      sets_completed: sets,
+      reps_completed: reps,
+      seconds_completed: seconds,
+      notes: notes || null,
+    };
+
+    if (isGuest) {
+      const workout: WorkoutLog = {
+        ...entry,
+        id: crypto.randomUUID(),
+        user_id: guestUserId,
+        logged_at: new Date().toISOString(),
+      };
+      let nextStep: number | undefined;
+      const updated = await updateGuestData(data => {
+        if (!data.active) throw new Error('Your guest session ended. Continue as guest to log this workout.');
+        const logs = [workout, ...data.logs];
+        const status = data.statuses.find(status => status.series_id === progression.series_id);
+        const progress = progressAfterWorkout(progression, status, logs);
+        if (!progress) return { ...data, logs };
+        nextStep = progress.current_step;
+        const statuses = withUpdatedStatus(data.statuses, workout, progression.series_id, progress);
+        return { ...data, logs, statuses };
+      });
+      setGuestData(updated);
+      if (nextStep !== undefined) notifyUnlocked(progression, nextStep);
+      return;
+    }
+
     const { data: { user: u } } = await supabase.auth.getUser();
     if (!u) throw new Error('Not authenticated');
 
     const { data: savedLog, error: logErr } = await supabase
       .from('workout_logs')
-      .insert({ user_id: u.id, progression_id: progression.id, sets_completed: sets, reps_completed: reps, seconds_completed: seconds, notes: notes || null })
+      .insert({ ...entry, user_id: u.id })
       .select()
       .single();
     if (logErr) throw logErr;
 
-    setLogs(prev => [savedLog, ...prev]);
+    setCloudLogs(prev => [savedLog, ...prev]);
 
-    // Fix APT alternates by calendar day, not by gate-based progression — nothing to unlock.
-    if (progression.series_id === FIX_APT_SERIES_ID) return;
+    const status = statusesRef.current.find(status => status.series_id === progression.series_id);
+    const progress = progressAfterWorkout(progression, status, [savedLog, ...logsRef.current]);
+    if (!progress) return;
 
-    const status = statusesRef.current.find(s => s.series_id === progression.series_id);
-    const expectedStep = status == null ? 1 : status.current_step;
-    if (progression.step_number !== expectedStep) return;
-
-    // Fresh logs including the one just saved
-    const allLogs = [savedLog, ...logsRef.current];
-    const today = allLogs.filter(l => isToday(l.logged_at));
-
-    if (status == null) {
-      if (isBeginnerMet(progression, today)) {
-        if (isProgressionGateMet(progression, today)) {
-          const next = 2;
-          await supabase.from('user_progression_status').upsert({ user_id: u.id, series_id: progression.series_id, current_step: next, beginner_done: false }, { onConflict: 'user_id,series_id' });
-          applyLocalStatus(u.id, progression.series_id, next, false);
-          setJustUnlocked(progressionsRef.current.find(p => p.series_id === progression.series_id && p.step_number === next) ?? null);
-        } else {
-          await supabase.from('user_progression_status').upsert({ user_id: u.id, series_id: progression.series_id, current_step: 1, beginner_done: true }, { onConflict: 'user_id,series_id' });
-          applyLocalStatus(u.id, progression.series_id, 1, true);
-        }
-      }
-    } else if (!status.beginner_done) {
-      if (isBeginnerMet(progression, today)) {
-        if (isProgressionGateMet(progression, today)) {
-          const next = status.current_step + 1;
-          if (next <= 10) {
-            await supabase.from('user_progression_status').upsert({ user_id: u.id, series_id: progression.series_id, current_step: next, beginner_done: false }, { onConflict: 'user_id,series_id' });
-            applyLocalStatus(u.id, progression.series_id, next, false);
-            setJustUnlocked(progressionsRef.current.find(p => p.series_id === progression.series_id && p.step_number === next) ?? null);
-          }
-        } else {
-          await supabase.from('user_progression_status').update({ beginner_done: true }).eq('user_id', u.id).eq('series_id', progression.series_id);
-          applyLocalBeginnerDone(progression.series_id);
-        }
-      }
+    if (status?.current_step === progress.current_step) {
+      await supabase.from('user_progression_status').update({ beginner_done: true })
+        .eq('user_id', u.id).eq('series_id', progression.series_id);
     } else {
-      if (isProgressionGateMet(progression, today)) {
-        const next = status.current_step + 1;
-        if (next <= 11) {
-          await supabase.from('user_progression_status').upsert({ user_id: u.id, series_id: progression.series_id, current_step: next, beginner_done: false }, { onConflict: 'user_id,series_id' });
-          applyLocalStatus(u.id, progression.series_id, next, false);
-          setJustUnlocked(progressionsRef.current.find(p => p.series_id === progression.series_id && p.step_number === next) ?? null);
-        }
-      }
+      await supabase.from('user_progression_status').upsert(
+        { user_id: u.id, series_id: progression.series_id, ...progress },
+        { onConflict: 'user_id,series_id' },
+      );
     }
-  }, []);
+    setCloudStatuses(prev => withUpdatedStatus(prev, savedLog, progression.series_id, progress));
+    notifyUnlocked(progression, progress.current_step);
+  }, [isGuest, notifyUnlocked]);
 
   // ── Auth ───────────────────────────────────────────────────────
 
   const signIn = useCallback(async (email: string, password: string) => {
-    setIsLoadingAuth(true);
     setAuthError(null);
     setSignUpSuccess(false);
     const { error } = await supabase.auth.signInWithPassword({ email, password });
     if (error) setAuthError(error.message);
-    setIsLoadingAuth(false);
   }, []);
 
   const signUp = useCallback(async (email: string, password: string) => {
-    setIsLoadingAuth(true);
     setAuthError(null);
+    setSignUpSuccess(false);
     const { data, error } = await supabase.auth.signUp({ email, password });
-    if (error) { setAuthError(error.message); }
-    else if (data.session) { /* signed in immediately */ }
-    else { setSignUpSuccess(true); }
-    setIsLoadingAuth(false);
+    if (error) setAuthError(error.message);
+    else if (!data.session) setSignUpSuccess(true);
+  }, []);
+
+  const continueAsGuest = useCallback(async () => {
+    setAuthError(null);
+    setSignUpSuccess(false);
+    try {
+      setGuestData(await updateGuestData(data => ({ ...data, active: true })));
+    } catch (error) {
+      setAuthError(error instanceof Error ? error.message : 'Couldn’t start a guest session.');
+    }
   }, []);
 
   const signOut = useCallback(async () => {
+    if (isGuest) {
+      setGuestData(await updateGuestData(data => ({ ...data, active: false })));
+      setJustUnlocked(null);
+      return;
+    }
+
     await supabase.auth.signOut();
-    setUserStatuses([]);
-    setProgressions([]);
-    setLogs([]);
-  }, []);
+    setCloudStatuses([]);
+    setCloudProgressions([]);
+    setCloudLogs([]);
+  }, [isGuest]);
 
   const clearAuthError = useCallback(() => setAuthError(null), []);
   const dismissUnlocked = useCallback(() => setJustUnlocked(null), []);
 
   return (
     <AppContext.Provider value={{
-      user, progressions, userStatuses, logs, isLoadingData, isLoadingAuth, authError, signUpSuccess, justUnlocked,
-      signIn, signUp, signOut, clearAuthError, loadData, loadLogs, saveWorkout, dismissUnlocked,
+      user, isGuest, progressions, userStatuses, logs, historyRevision, isLoadingData, isLoadingAuth, authError, signUpSuccess, justUnlocked,
+      signIn, signUp, signOut, continueAsGuest, clearAuthError, loadLogs, deleteProgressionHistory, saveWorkout, dismissUnlocked,
       currentStep, beginnerDone, isMastered, beginnerMetCount, isBeginnerPhase, currentProgression, progressionsFor,
     }}>
       {children}

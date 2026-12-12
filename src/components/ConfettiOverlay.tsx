@@ -3,7 +3,7 @@ import confetti from 'canvas-confetti';
 import { useApp } from '../AppContext';
 import { SERIES_NAMES } from '../types';
 
-const COLORS = ['#CC2200', '#FF6644', '#B8922A', '#FFCC00', '#FF8800', '#EDE0C4', '#FFFFFF'];
+const COLORS = ['#15C5CE', '#47CFD6', '#FF8156', '#FFC62B', '#FFFFFF'];
 
 export function ConfettiOverlay() {
   const { justUnlocked, dismissUnlocked } = useApp();
@@ -14,7 +14,7 @@ export function ConfettiOverlay() {
     if (!justUnlocked || firedRef.current || !canvasRef.current) return;
     firedRef.current = true;
 
-    const shoot = confetti.create(canvasRef.current, { resize: true });
+    const shoot = confetti.create(canvasRef.current, { resize: true, disableForReducedMotion: true });
 
     const burstLeft = () => shoot({
       angle: 65,
@@ -83,12 +83,12 @@ export function ConfettiOverlay() {
         }}
       />
       <div className="confetti-overlay" onClick={dismissUnlocked}>
-        <div className="confetti-unlocked">UNLOCKED</div>
+        <div className="confetti-unlocked">Unlocked</div>
         <div className="confetti-card">
           <div className="confetti-step">
-            STEP {justUnlocked.step_number}: {SERIES_NAMES[justUnlocked.series_id - 1].toUpperCase()}
+            {SERIES_NAMES[justUnlocked.series_id - 1]} · Step {justUnlocked.step_number}
           </div>
-          <div className="confetti-name">{justUnlocked.name.toUpperCase()}</div>
+          <div className="confetti-name">{justUnlocked.name}</div>
         </div>
         <img src={`${import.meta.env.BASE_URL}cathappy.gif`} alt="happy cat" className="confetti-cat" />
         <div className="confetti-tap">Tap to continue</div>

@@ -15,95 +15,86 @@ interface Rec {
 
 export function TodayWorkout() {
   const app = useApp();
+  const { progressions, historyRevision, currentProgression, isMastered } = app;
+  const guestLogs = app.isGuest ? app.logs : null;
   const [rec, setRec] = useState<Rec | null>(null);
 
   useEffect(() => {
-    if (app.progressions.length === 0) return;
+    if (progressions.length === 0) return;
+    let active = true;
 
     async function load() {
-      // 1. Find the most recently worked series
-      const { data: lastLogs } = await supabase
-        .from('workout_logs')
-        .select('logged_at, progressions(series_id)')
-        .order('logged_at', { ascending: false })
-        .limit(1);
-
-      if (!lastLogs || lastLogs.length === 0) return;
-
-      const lastEntry = lastLogs[0] as unknown as { logged_at: string; progressions: { series_id: number } | null };
-      const lastSeriesId = lastEntry.progressions?.series_id;
-      if (!lastSeriesId) return;
-
-      const todayMidnight = new Date();
-      todayMidnight.setHours(0, 0, 0, 0);
-
-      // 2. Check if the last-worked series is still in progress today
-      //    (i.e. has today's logs but hasn't hit gate_sets yet)
-      const lastProgression = app.currentProgression(lastSeriesId);
-      let seriesIsCompleteOrOldDay = true;
-
-      if (lastProgression && !app.isMastered(lastSeriesId)) {
-        const { data: todayLogsForLast } = await supabase
-          .from('workout_logs')
-          .select('id')
-          .eq('progression_id', lastProgression.id)
-          .gte('logged_at', todayMidnight.toISOString());
-
-        const todayCount = todayLogsForLast?.length ?? 0;
-        const gateSets = lastProgression.gate_sets ?? 3;
-
-        if (todayCount > 0 && todayCount < gateSets) {
-          // In progress today — keep showing the same series
-          seriesIsCompleteOrOldDay = false;
-        }
-      }
-
-      // 3. Determine which series to show
-      const targetSeriesId = seriesIsCompleteOrOldDay
-        ? (lastSeriesId % 6) + 1   // rotate to next
-        : lastSeriesId;            // stay on current
-
-      const targetProgression = app.currentProgression(targetSeriesId);
-      if (!targetProgression) return;
-      if (app.isMastered(targetSeriesId)) return;
-
-      // 4. Get the last log for that progression from any previous day
-      const { data: prevLogs } = await supabase
-        .from('workout_logs')
-        .select('reps_completed, seconds_completed')
-        .eq('progression_id', targetProgression.id)
-        .lt('logged_at', todayMidnight.toISOString())
-        .order('logged_at', { ascending: false })
-        .limit(1);
-
-      const prevLog = prevLogs?.[0] ?? null;
-
-      // 5. Compute recommendation and % change
-      let reps: number | null = null;
-      let secs: number | null = null;
-      let pctChange: number | null = null;
-
-      if (isTimedHold(targetProgression)) {
-        const gate = targetProgression.gate_seconds;
-        if (gate != null) {
-          const prev = prevLog?.seconds_completed ?? null;
-          secs = prev ? calcRecommended(prev, gate) : (targetProgression.beginner_seconds ?? gate);
-          if (prev && secs) pctChange = Math.round(((secs - prev) / prev) * 100);
-        }
+      let lastSeriesId: number | undefined;
+      if (guestLogs) {
+        lastSeriesId = progressions.find(p => p.id === guestLogs[0]?.progression_id)?.series_id;
       } else {
-        const gate = targetProgression.gate_reps;
-        if (gate != null) {
-          const prev = prevLog?.reps_completed ?? null;
-          reps = prev ? calcRecommended(prev, gate) : (targetProgression.beginner_reps ?? gate);
-          if (prev && reps) pctChange = Math.round(((reps - prev) / prev) * 100);
+        const { data } = await supabase
+          .from('workout_logs')
+          .select('logged_at, progressions(series_id)')
+          .order('logged_at', { ascending: false })
+          .limit(1);
+        const latest = data?.[0] as { progressions: { series_id: number } | null } | undefined;
+        lastSeriesId = latest?.progressions?.series_id;
+      }
+      if (!lastSeriesId) return null;
+
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      const todayISO = today.toISOString();
+      const lastProgression = currentProgression(lastSeriesId);
+      let continueSeries = false;
+
+      if (lastProgression && !isMastered(lastSeriesId)) {
+        let count: number;
+        if (guestLogs) {
+          count = guestLogs.filter(log =>
+            log.progression_id === lastProgression.id && log.logged_at >= todayISO,
+          ).length;
+        } else {
+          const { data } = await supabase
+            .from('workout_logs')
+            .select('id')
+            .eq('progression_id', lastProgression.id)
+            .gte('logged_at', todayISO);
+          count = data?.length ?? 0;
         }
+        continueSeries = count > 0 && count < (lastProgression.gate_sets ?? 3);
       }
 
-      setRec({ seriesId: targetSeriesId, progression: targetProgression, reps, secs, pctChange });
+      const seriesId = continueSeries ? lastSeriesId : (lastSeriesId % 6) + 1;
+      const progression = currentProgression(seriesId);
+      if (!progression || isMastered(seriesId)) return null;
+
+      let previous: { reps_completed: number | null; seconds_completed: number | null } | undefined;
+      if (guestLogs) {
+        previous = guestLogs.find(log => log.progression_id === progression.id && log.logged_at < todayISO);
+      } else {
+        const { data } = await supabase
+          .from('workout_logs')
+          .select('reps_completed, seconds_completed')
+          .eq('progression_id', progression.id)
+          .lt('logged_at', todayISO)
+          .order('logged_at', { ascending: false })
+          .limit(1);
+        previous = data?.[0];
+      }
+
+      const timed = isTimedHold(progression);
+      const gate = timed ? progression.gate_seconds : progression.gate_reps;
+      const baseline = timed ? progression.beginner_seconds : progression.beginner_reps;
+      const previousValue = timed ? previous?.seconds_completed : previous?.reps_completed;
+      if (gate == null) return null;
+
+      const target = previousValue ? calcRecommended(previousValue, gate) : (baseline ?? gate);
+      const pctChange = previousValue && target ? Math.round(((target - previousValue) / previousValue) * 100) : null;
+      return { seriesId, progression, reps: timed ? null : target, secs: timed ? target : null, pctChange };
     }
 
-    load();
-  }, [app.progressions]); // eslint-disable-line react-hooks/exhaustive-deps
+    void load().then(next => {
+      if (active) setRec(next);
+    });
+    return () => { active = false; };
+  }, [progressions, guestLogs, historyRevision, currentProgression, isMastered]);
 
   if (!rec) return null;
 
@@ -113,44 +104,17 @@ export function TodayWorkout() {
     : null;
 
   return (
-    <Link
-      to={`/series/${rec.seriesId}`}
-      style={{ textDecoration: 'none' }}
-    >
-      <div style={{
-        background: 'var(--ink)',
-        borderRadius: 'var(--radius)',
-        padding: '14px 16px',
-        display: 'flex',
-        alignItems: 'center',
-        gap: 12,
-        transition: 'opacity 0.15s',
-      }}
-        onMouseEnter={e => (e.currentTarget.style.opacity = '0.85')}
-        onMouseLeave={e => (e.currentTarget.style.opacity = '1')}
-      >
-        <div style={{ flex: 1, minWidth: 0 }}>
-          <div style={{ fontSize: 'var(--fs-sm)', fontWeight: 700, color: 'var(--gold)', marginBottom: 3 }}>
-            TODAY'S WORKOUT
-          </div>
-          <div style={{ fontSize: 'var(--fs-md)', fontWeight: 700, color: 'var(--bg)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-            {rec.progression.name.toUpperCase()}
-          </div>
-          <div style={{ fontSize: 'var(--fs-sm)', color: 'color-mix(in srgb, var(--bg) 60%, transparent)', marginTop: 2 }}>
-            {seriesName.toUpperCase()} · STEP {rec.progression.step_number}
-          </div>
-        </div>
-        <div style={{ flexShrink: 0, textAlign: 'right' }}>
-          <div style={{ fontSize: 'var(--fs-lg)', fontWeight: 700, color: 'var(--bg)', lineHeight: 1 }}>
-            {rec.secs != null ? `3 × ${rec.secs}S` : `3 × ${rec.reps}`}
-          </div>
-          {pctLabel && (
-            <div style={{ fontSize: 'var(--fs-sm)', color: 'color-mix(in srgb, var(--gold) 80%, transparent)', marginTop: 3 }}>
-              {pctLabel}
-            </div>
-          )}
-        </div>
+    <Link to={'/series/' + rec.seriesId} className="workout-feature">
+      <div>
+        <div className="section-label">Today’s workout</div>
+        <h2>{rec.progression.name}</h2>
+        <p>{seriesName} · Step {rec.progression.step_number}</p>
       </div>
+      <div className="workout-feature-count">
+        <strong>{rec.secs != null ? `3 × ${rec.secs}s` : `3 × ${rec.reps}`}</strong>
+        {pctLabel && <span>{pctLabel}</span>}
+      </div>
+      <span className="chevron" aria-hidden="true">›</span>
     </Link>
   );
 }

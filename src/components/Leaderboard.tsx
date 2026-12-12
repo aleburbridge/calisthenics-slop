@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '../supabase';
+import { Spinner } from './Spinner';
 import { SERIES_NAMES } from '../types';
 
 const DISPLAY_NAMES: Record<string, string> = {
@@ -32,7 +33,7 @@ function SeriesDots({ steps }: { steps: number[] }) {
             key={i}
             className="leaderboard-dot"
             style={{
-              background: mastered ? 'var(--gold)' : started ? 'var(--red)' : 'transparent',
+              background: mastered ? 'var(--gold)' : started ? 'var(--primary)' : 'transparent',
               border: started ? 'none' : '1.5px solid color-mix(in srgb, var(--ink) 25%, transparent)',
             }}
             title={`${SERIES_NAMES[i]}: ${Math.min(step, 10)}/10`}
@@ -59,14 +60,12 @@ export function Leaderboard() {
   if (failed || (!loading && rows.length === 0)) return null;
 
   return (
-    <div>
-      <div className="section-label" style={{ fontSize: 'var(--fs-md)' }}>LEADERBOARD</div>
+    <section aria-labelledby="leaderboard-heading">
+      <h2 className="section-heading" id="leaderboard-heading">Leaderboard</h2>
       {loading ? (
-        <div style={{ fontSize: 'var(--fs-sm)', color: 'color-mix(in srgb, var(--ink) 50%, transparent)', padding: '10px 0' }}>
-          Loading rankings...
-        </div>
+        <div className="panel-loading"><Spinner label="Loading rankings" /></div>
       ) : (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+        <div className="leaderboard-list">
           {rows.map((row, i) => {
             const steps = [row.series_1, row.series_2, row.series_3, row.series_4, row.series_5, row.series_6];
             return (
@@ -90,6 +89,6 @@ export function Leaderboard() {
           })}
         </div>
       )}
-    </div>
+    </section>
   );
 }

@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react';
-import { useParams } from 'react-router-dom';
+import { Link, useParams } from 'react-router-dom';
 import { useApp } from '../AppContext';
 import { logDisplayString } from '../types';
 import type { WorkoutLog } from '../types';
 
 export function CalendarHistoryPage() {
-  const { progressionId } = useParams();
+  const { seriesId, progressionId } = useParams();
   const app = useApp();
 
   const progression = app.progressions.find(p => p.id === progressionId);
@@ -15,20 +15,16 @@ export function CalendarHistoryPage() {
   });
   const [selectedDate, setSelectedDate] = useState<string | null>(null);
 
+  const knownProgressionId = progression?.id;
+  const { loadLogs } = app;
   useEffect(() => {
-    if (progression) app.loadLogs(progression.id);
-  }, [progression?.id]);
-
-  useEffect(() => {
-    if (!progression) return;
-    const el = document.getElementById('mobile-title-slot');
-    if (el) el.textContent = `${progression.name.toUpperCase()} HISTORY`;
-    return () => { if (el) el.textContent = 'SLOP TRACKER'; };
-  }, [progression]);
+    if (knownProgressionId) void loadLogs(knownProgressionId);
+  }, [knownProgressionId, loadLogs]);
 
   // Build a map: "YYYY-MM-DD" -> WorkoutLog[]
   const logsByDay: Record<string, WorkoutLog[]> = {};
   for (const log of app.logs) {
+    if (log.progression_id !== progressionId) continue;
     const d = new Date(log.logged_at);
     const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
     if (!logsByDay[key]) logsByDay[key] = [];
@@ -47,7 +43,7 @@ export function CalendarHistoryPage() {
   ];
   while (cells.length % 7 !== 0) cells.push(null);
 
-  const monthTitle = displayedMonth.toLocaleString('en-US', { month: 'long', year: 'numeric' }).toUpperCase();
+  const monthTitle = displayedMonth.toLocaleString('en-US', { month: 'long', year: 'numeric' });
 
   function advanceMonth(delta: number) {
     setDisplayedMonth(new Date(year, month + delta, 1));
@@ -68,50 +64,55 @@ export function CalendarHistoryPage() {
   return (
     <div className="page">
       <div className="page-inner">
-        {/* Month nav */}
-        <div className="cal-nav">
-          <button className="icon-btn" onClick={() => advanceMonth(-1)}>‹</button>
-          <span className="cal-month">{monthTitle}</span>
-          <button className="icon-btn" onClick={() => advanceMonth(1)}>›</button>
-        </div>
+        <Link to={'/series/' + seriesId + '/progression/' + progressionId} className="breadcrumb">‹ {progression?.name ?? 'Exercise'}</Link>
+        <h1 className="page-title">Workout history</h1>
+        <div className="card calendar">
+          <div className="cal-nav">
+            <button className="icon-btn" aria-label="Previous month" onClick={() => advanceMonth(-1)}>‹</button>
+            <span className="cal-month">{monthTitle}</span>
+            <button className="icon-btn" aria-label="Next month" onClick={() => advanceMonth(1)}>›</button>
+          </div>
 
-        {/* Day headers */}
-        <div className="cal-day-headers" style={{ marginTop: 0 }}>
-          {['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((d, i) => (
-            <div key={i} className="cal-day-header">{d}</div>
-          ))}
-        </div>
+          {/* Day headers */}
+          <div className="cal-day-headers">
+            {['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((d, i) => (
+              <div key={i} className="cal-day-header">{d}</div>
+            ))}
+          </div>
 
-        {/* Grid */}
-        <div className="cal-grid">
-          {cells.map((day, i) => {
-            if (day === null) return <div key={i} className="cal-cell empty" />;
-            const key = dayKey(day);
-            const hasLog = !!(logsByDay[key]?.length);
-            const isSelected = selectedDate === key;
-            const isToday = key === todayKey;
-            return (
-              <div
-                key={i}
-                className={`cal-cell${isSelected ? ' selected' : ''}`}
-                onClick={() => {
-                  if (hasLog) setSelectedDate(isSelected ? null : key);
-                }}
-              >
-                <span className={`cal-day-num${isToday ? ' today' : ''}`}>{day}</span>
-                {hasLog ? <span className="cal-dot" /> : <span style={{ height: 5 }} />}
-              </div>
-            );
-          })}
+          {/* Grid */}
+          <div className="cal-grid">
+            {cells.map((day, i) => {
+              if (day === null) return <div key={i} aria-hidden="true" />;
+              const key = dayKey(day);
+              const count = logsByDay[key]?.length ?? 0;
+              const isSelected = selectedDate === key;
+              const isToday = key === todayKey;
+              const dateName = new Date(year, month, day).toLocaleDateString('en-US', { month: 'long', day: 'numeric' });
+              const number = <span className={'cal-day-num' + (isToday ? ' today' : '')}>{day}</span>;
+              return count > 0 ? (
+                <button
+                  key={key}
+                  className={'cal-cell' + (isSelected ? ' selected' : '')}
+                  aria-label={dateName + ', ' + count + (count === 1 ? ' logged set' : ' logged sets')}
+                  aria-pressed={isSelected}
+                  onClick={() => setSelectedDate(isSelected ? null : key)}
+                >
+                  {number}
+                  <span className="cal-dot" />
+                </button>
+              ) : <div key={key} className="cal-cell">{number}</div>;
+            })}
+          </div>
         </div>
 
         {/* Selected logs */}
         {selectedDate && selectedLogs.length > 0 && (
-          <div style={{ marginTop: 16 }}>
-            <div className="section-label">
-              {new Date(selectedDate + 'T12:00:00').toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' }).toUpperCase()}
-            </div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+          <section>
+            <h2 className="section-heading">
+              {new Date(selectedDate + 'T12:00:00').toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}
+            </h2>
+            <div className="log-list">
               {selectedLogs.map(log => (
                 <div key={log.id} className="log-row">
                   <span className="log-row-val">{logDisplayString(log)}</span>
@@ -119,7 +120,7 @@ export function CalendarHistoryPage() {
                 </div>
               ))}
             </div>
-          </div>
+          </section>
         )}
       </div>
     </div>

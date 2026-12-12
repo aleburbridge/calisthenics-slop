@@ -45,19 +45,6 @@ export function fixAptStepForToday(): number {
   return (dayNumber % 2) + 1;
 }
 
-export const LOADING_MESSAGES = [
-  'Sloppin it up...',
-  'Getting sloppy...',
-  'Assembling the slop...',
-  'Ladling your gains...',
-  'Warming up the trough...',
-  'Nutritional content: unknown...',
-  'Slopping with purpose...',
-  "Today's slop is almost ready...",
-  'Preparing your daily portion...',
-  'The slop does not wait...',
-];
-
 export function gateDisplayString(p: Progression): string {
   if (p.gate_seconds != null) return formatSecondsGoal(p.gate_seconds, 'GOAL');
   if (p.gate_sets != null && p.gate_reps != null) return `GOAL: ${p.gate_sets}×${p.gate_reps}`;

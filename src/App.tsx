@@ -1,28 +1,20 @@
-import { useEffect } from 'react';
-import { HashRouter, Navigate, Route, Routes, useNavigate } from 'react-router-dom';
+import { HashRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { AppProvider, useApp } from './AppContext';
 import { Layout } from './components/Layout';
+import { LoadingScreen } from './components/Spinner';
 import { LoginPage } from './pages/LoginPage';
 import { HomePage } from './pages/HomePage';
 import { SeriesDetailPage } from './pages/SeriesDetailPage';
 import { ProgressionDetailPage } from './pages/ProgressionDetailPage';
 import { CalendarHistoryPage } from './pages/CalendarHistoryPage';
 import { AboutPage } from './pages/AboutPage';
-import { LOADING_MESSAGES } from './types';
 
 function AuthGate() {
   const app = useApp();
 
-  if (app.isLoadingAuth) {
-    const msg = LOADING_MESSAGES[0];
-    return (
-      <div className="loading-screen">
-        <span className="loading-text">{msg.toUpperCase()}</span>
-      </div>
-    );
-  }
+  if (app.isLoadingAuth) return <LoadingScreen label="Checking your session" />;
 
-  if (!app.user) return <LoginPage />;
+  if (!app.user && !app.isGuest) return <LoginPage />;
 
   return (
     <Routes>
