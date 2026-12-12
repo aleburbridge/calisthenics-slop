@@ -80,12 +80,32 @@ img { max-width: 100%; }
   display: flex;
   align-items: center;
   gap: 10px;
-  margin: 0 2px 24px;
+  margin: 0 2px 16px;
   padding: 4px 2px;
   font-size: 16px;
   font-weight: 700;
   white-space: nowrap;
 }
+
+.workout-streak {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 16px;
+  padding: 10px 12px;
+  border: 1px solid color-mix(in srgb, var(--gold) 32%, var(--line));
+  border-radius: var(--radius);
+  background: color-mix(in srgb, var(--gold) 8%, var(--surface));
+  line-height: 1.25;
+}
+
+.workout-streak-icon { font-size: 22px; }
+.workout-streak-label { color: var(--muted); font-size: var(--fs-sm); font-weight: 600; }
+.workout-streak-value { color: var(--gold); font-size: var(--fs-lg); font-weight: 700; font-variant-numeric: tabular-nums; }
+.workout-streak-compact { flex: none; gap: 5px; margin: 0; padding: 4px 7px; border-radius: 8px; }
+.workout-streak-compact .workout-streak-icon { font-size: 15px; }
+.workout-streak-compact .workout-streak-label { font-size: 10px; }
+.workout-streak-compact .workout-streak-value { font-size: var(--fs-sm); }
 
 .sidebar-nav, .sidebar-footer { display: grid; gap: 4px; }
 .sidebar-label {
@@ -398,6 +418,9 @@ img { max-width: 100%; }
 .modal-header { display: flex; justify-content: space-between; align-items: center; padding: 8px 12px 8px 16px; border-bottom: 1px solid var(--line); }
 .modal-title { font-size: 18px; font-weight: 650; }
 .profile-actions { display: grid; gap: 10px; padding: 10px 16px 0; }
+.profile-username-form { display: grid; gap: 8px; padding-bottom: 12px; border-bottom: 1px solid var(--line); }
+.profile-username-hint { color: var(--muted); font-size: var(--fs-sm); }
+.profile-username-message { color: var(--success); font-size: var(--fs-sm); }
 .history-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .history-actions .btn { flex: 1 0 112px; width: auto; }
 .modal-exercise-name { font-size: 20px; font-weight: 650; }
@@ -501,7 +524,7 @@ button.cal-cell:hover, .cal-cell.selected { background: var(--primary-soft); col
     background: var(--surface);
   }
   .mobile-header .brand-icon { width: 30px; height: 30px; border-radius: 7px; }
-  .mobile-header-title { flex: 1; font-size: 16px; font-weight: 650; }
+  .mobile-header-title { flex: 1; min-width: 0; overflow: hidden; font-size: 16px; font-weight: 650; text-overflow: ellipsis; white-space: nowrap; }
   .page { padding: 22px 16px 40px; }
   .page-inner, .page-inner.dashboard { gap: 18px; }
   .page-title { font-size: 24px; }

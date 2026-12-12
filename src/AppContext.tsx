@@ -14,6 +14,7 @@ interface AppState {
   userStatuses: UserProgressionStatus[];
   logs: WorkoutLog[];
   historyRevision: number;
+  leaderboardRevision: number;
   isLoadingData: boolean;
   isLoadingAuth: boolean;
   authError: string | null;
@@ -31,6 +32,7 @@ interface AppActions {
   clearAuthError: () => void;
   loadLogs: (progressionId: string) => Promise<void>;
   deleteHistory: (scope: HistoryScope) => Promise<void>;
+  refreshLeaderboard: () => void;
   saveWorkout: (progression: Progression, sets: number | null, reps: number | null, seconds: number | null, notes: string | null) => Promise<void>;
   dismissUnlocked: () => void;
   currentStep: (seriesId: number) => number;
@@ -50,6 +52,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [cloudStatuses, setCloudStatuses] = useState<UserProgressionStatus[]>([]);
   const [cloudLogs, setCloudLogs] = useState<WorkoutLog[]>([]);
   const [historyRevision, setHistoryRevision] = useState(0);
+  const [leaderboardRevision, setLeaderboardRevision] = useState(0);
   const [guestData, setGuestData] = useState(readGuestData);
   const userId = user?.id;
   const isGuest = !user && guestData.active;
@@ -271,11 +274,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     if (logErr) throw logErr;
 
     setCloudLogs(prev => [savedLog, ...prev]);
-
-    if (progression.series_id === FIX_APT_SERIES_ID) {
-      setHistoryRevision(revision => revision + 1);
-      return;
-    }
+    setHistoryRevision(revision => revision + 1);
+    if (progression.series_id === FIX_APT_SERIES_ID) return;
 
     const status = statusesRef.current.find(status => status.series_id === progression.series_id);
     const progress = progressAfterWorkout(progression, status, [savedLog, ...logsRef.current]);
@@ -336,11 +336,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   const clearAuthError = useCallback(() => setAuthError(null), []);
   const dismissUnlocked = useCallback(() => setJustUnlocked(null), []);
+  const refreshLeaderboard = useCallback(() => setLeaderboardRevision(revision => revision + 1), []);
 
   return (
     <AppContext.Provider value={{
-      user, isGuest, progressions, userStatuses, logs, historyRevision, isLoadingData, isLoadingAuth, authError, signUpSuccess, justUnlocked,
-      signIn, signUp, signOut, continueAsGuest, clearAuthError, loadLogs, deleteHistory, saveWorkout, dismissUnlocked,
+      user, isGuest, progressions, userStatuses, logs, historyRevision, leaderboardRevision, isLoadingData, isLoadingAuth, authError, signUpSuccess, justUnlocked,
+      signIn, signUp, signOut, continueAsGuest, clearAuthError, loadLogs, deleteHistory, refreshLeaderboard, saveWorkout, dismissUnlocked,
       currentStep, beginnerDone, isMastered, beginnerMetCount, isBeginnerPhase, currentProgression, progressionsFor,
     }}>
       {children}

@@ -6,6 +6,8 @@ import { ConfettiOverlay } from './ConfettiOverlay';
 import { LoadingScreen, Spinner } from './Spinner';
 import { Modal } from './Modal';
 import { DeleteHistoryDialog } from './DeleteHistoryDialog';
+import { ProfileUsernameForm } from './ProfileUsernameForm';
+import { useWorkoutStreak, WorkoutStreak } from './WorkoutStreak';
 import { FIX_APT_SERIES_ID, SERIES_NAMES } from '../types';
 
 function getHeader(path: string) {
@@ -34,6 +36,7 @@ export function Layout() {
   const [signingOut, setSigningOut] = useState(false);
   const [signOutError, setSignOutError] = useState<string | null>(null);
   const profileName = app.isGuest ? 'Guest' : app.user?.email;
+  const streak = useWorkoutStreak();
 
   async function signOut() {
     setSigningOut(true);
@@ -69,6 +72,8 @@ export function Layout() {
           <span>Calisthenics Slop</span>
         </Link>
 
+        <WorkoutStreak streak={streak} />
+
         <nav className="sidebar-nav" aria-label="Training">
           <NavLink to="/" className="nav-link nav-home" end>Training</NavLink>
           <p className="sidebar-label">Exercise series</p>
@@ -100,8 +105,9 @@ export function Layout() {
             <img src={import.meta.env.BASE_URL + 'icon.png'} alt="" className="brand-icon" />
           )}
           <span className="mobile-header-title">{title}</span>
+          <WorkoutStreak streak={streak} compact />
           {!backTo && (
-            <button className="icon-btn" onClick={() => setProfilePanel('profile')} aria-label="Profile">
+            <button className="icon-btn" onClick={() => setProfilePanel('profile')} aria-label="Profile settings">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
                 <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
                 <circle cx="12" cy="7" r="4" />
@@ -113,11 +119,12 @@ export function Layout() {
         {profilePanel === 'profile' && (
           <Modal titleId="profile-heading" onClose={() => setProfilePanel(null)}>
             <div className="modal-header">
-              <h2 className="modal-title" id="profile-heading">Profile</h2>
+              <h2 className="modal-title" id="profile-heading">Profile settings</h2>
               <button className="icon-btn" onClick={() => setProfilePanel(null)} aria-label="Close profile">×</button>
             </div>
             <div className="profile-actions">
               {profileName && <p className="sidebar-user-email">{profileName}</p>}
+              {app.user && <ProfileUsernameForm key={app.user.id} userId={app.user.id} onSaved={app.refreshLeaderboard} />}
               {signOutError && <p className="login-error" role="alert">{signOutError}</p>}
               <Link to="/about" className="btn btn-muted" onClick={() => setProfilePanel(null)}>About</Link>
               <button className="btn btn-muted" onClick={() => setProfilePanel('history')}>Delete my history</button>

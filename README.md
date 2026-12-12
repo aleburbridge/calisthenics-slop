@@ -28,3 +28,6 @@ This builds into `../../calisthenics-slop/` (the folder GitHub Pages serves at
 Schema and migrations live in [`supabase/`](./supabase). The app connects with
 the project's **publishable** (anon) key, hardcoded in `src/supabase.ts` — safe
 for a public client. Never commit the service-role key.
+
+Apply [the leaderboard username migration](./supabase/migration_leaderboard_usernames.sql)
+in the Supabase SQL editor to enable profile usernames and leaderboard entries.

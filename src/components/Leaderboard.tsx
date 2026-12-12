@@ -3,14 +3,8 @@ import { supabase } from '../supabase';
 import { Spinner } from './Spinner';
 import { SERIES_NAMES } from '../types';
 
-const DISPLAY_NAMES: Record<string, string> = {
-  aleburbridge:       'Alex',
-  coltonwallacelaird: 'Coltan',
-  ldudesbears:        'Logan',
-};
-
 interface LeaderboardEntry {
-  display_name: string;
+  username: string;
   total_score: number;
   series_1: number;
   series_2: number;
@@ -50,29 +44,34 @@ export function Leaderboard() {
   const [failed, setFailed] = useState(false);
 
   useEffect(() => {
-    supabase.rpc('get_leaderboard').then(({ data, error }) => {
+    const controller = new AbortController();
+    void supabase.rpc('get_leaderboard_by_username').abortSignal(controller.signal).then(({ data, error }) => {
+      if (controller.signal.aborted) return;
       if (error) setFailed(true);
       else if (data) setRows(data as LeaderboardEntry[]);
       setLoading(false);
     });
+    return () => controller.abort();
   }, []);
-
-  if (failed || (!loading && rows.length === 0)) return null;
 
   return (
     <section aria-labelledby="leaderboard-heading">
       <h2 className="section-heading" id="leaderboard-heading">Leaderboard</h2>
       {loading ? (
         <div className="panel-loading"><Spinner label="Loading rankings" /></div>
+      ) : failed ? (
+        <p className="card empty-state">Couldn’t load the leaderboard.</p>
+      ) : rows.length === 0 ? (
+        <p className="card empty-state">Set a username in Profile settings to join the leaderboard.</p>
       ) : (
         <div className="leaderboard-list">
           {rows.map((row, i) => {
             const steps = [row.series_1, row.series_2, row.series_3, row.series_4, row.series_5, row.series_6];
             return (
-              <div key={i} className={`leaderboard-row${row.is_current_user ? ' is-me' : ''}`}>
+              <div key={row.username} className={`leaderboard-row${row.is_current_user ? ' is-me' : ''}`}>
                 <span className={`leaderboard-rank${i < 3 ? ' top3' : ''}`}>#{i + 1}</span>
                 <span className="leaderboard-name">
-                  {DISPLAY_NAMES[row.display_name] ?? row.display_name}
+                  {row.username}
                   {row.weekly_sets > 0 && (
                     <span style={{ fontWeight: 400, color: 'color-mix(in srgb, var(--ink) 45%, transparent)', fontSize: 'var(--fs-sm)', marginLeft: 6 }}>
                       ({row.weekly_sets} set{row.weekly_sets !== 1 ? 's' : ''} this week)

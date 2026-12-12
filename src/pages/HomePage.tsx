@@ -5,7 +5,7 @@ import { TodayWorkout } from '../components/TodayWorkout';
 import { FIX_APT_SERIES_ID, SERIES_NAMES } from '../types';
 
 export function HomePage() {
-  const { isGuest, historyRevision } = useApp();
+  const { isGuest, user, historyRevision, leaderboardRevision } = useApp();
 
   return (
     <div className="page">
@@ -26,7 +26,7 @@ export function HomePage() {
             <SeriesCardLink seriesId={FIX_APT_SERIES_ID} />
           </div>
         </section>
-        {!isGuest && <Leaderboard key={historyRevision} />}
+        {!isGuest && <Leaderboard key={`${user?.id}:${historyRevision}:${leaderboardRevision}`} />}
       </div>
     </div>
   );

@@ -111,7 +111,7 @@ export function TodayWorkout() {
   return (
     <Link to={'/series/' + rec.seriesId} className="workout-feature">
       <div>
-        <div className="section-label">Today’s workout</div>
+        <div className="section-label">Suggested workout for today</div>
         <h2>{rec.progression.name}</h2>
         <p>{seriesName} · Step {rec.progression.step_number}</p>
       </div>
