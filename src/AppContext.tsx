@@ -73,6 +73,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const cloudUserIdRef = useRef(userId);
   cloudUserIdRef.current = userId;
   const latestLogRequest = useRef<{ userId: string; progressionId: string } | null>(null);
+  const unlockResetRevision = useRef(0);
 
   useEffect(() => watchGuestData(setGuestData), []);
 
@@ -98,13 +99,14 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     }
 
     let active = true;
+    const startingRevision = unlockResetRevision.current;
     Promise.all([
       supabase.from('progressions').select('*').order('series_id').order('step_number'),
       supabase.from('user_progression_status').select('*').eq('user_id', userId),
     ]).then(([{ data: progs }, { data: statuses }]) => {
       if (!active) return;
       setCloudProgressions(progs ?? []);
-      setCloudStatuses(statuses ?? []);
+      if (startingRevision === unlockResetRevision.current) setCloudStatuses(statuses ?? []);
       setLoadedUserId(userId);
     });
     return () => { active = false; };
@@ -136,16 +138,35 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     if (isGuest) {
       const updated = await updateGuestData(data => {
         if (!data.active) throw new Error('Your guest session ended.');
+        if (scope.kind === 'all') return { ...data, logs: [], statuses: [] };
         return { ...data, logs: data.logs.filter(log => !matchesProgression(log.progression_id)) };
       });
       setGuestData(updated);
+      if (scope.kind === 'all') setJustUnlocked(null);
       return;
     }
 
     if (!userId || cloudUserIdRef.current !== userId) throw new Error('Sign in to delete your workout history.');
+    if (scope.kind === 'all') {
+      const { data: resetStatuses, error } = await supabase.from('user_progression_status')
+        .update({ current_step: 1, beginner_done: false, unlocked_at: new Date().toISOString() })
+        .eq('user_id', userId)
+        .select('*');
+      if (error) throw new Error(error.message);
+
+      if (cloudUserIdRef.current !== userId) throw new Error('Your session changed. Sign in again to finish clearing your history.');
+      unlockResetRevision.current += 1;
+      setCloudStatuses(resetStatuses ?? []);
+      setJustUnlocked(null);
+    }
+
     const query = supabase.from('workout_logs').delete().eq('user_id', userId);
     const { error } = await (scope.kind === 'all' ? query : query.eq('progression_id', scope.progressionId));
-    if (error) throw new Error(error.message);
+    if (error) {
+      throw new Error(scope.kind === 'all'
+        ? 'Progression unlocks were reset. Try again to finish clearing your workout history.'
+        : error.message);
+    }
 
     const request = latestLogRequest.current;
     if (request?.userId === userId && matchesProgression(request.progressionId)) {

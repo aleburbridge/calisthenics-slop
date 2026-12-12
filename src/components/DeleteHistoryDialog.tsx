@@ -43,7 +43,7 @@ export function DeleteHistoryDialog({ all, onBack }: { all: boolean; onBack: () 
     try {
       await app.deleteHistory(scope);
       setFeedback({
-        message: all ? 'All workout history cleared.' : 'History cleared for ' + progression?.name + '.',
+        message: all ? 'Workout history cleared and progression unlocks reset.' : 'History cleared for ' + progression?.name + '.',
         failed: false,
       });
       setProgressionId('');
@@ -70,7 +70,7 @@ export function DeleteHistoryDialog({ all, onBack }: { all: boolean; onBack: () 
         {confirming ? (
           <p role="status">
             {all
-              ? 'Permanently delete all your workout logs across every exercise progression?'
+              ? 'Permanently delete all workout logs and reset every progression to its starting step?'
               : <>Permanently delete all workout logs for <strong>{progression?.name}</strong>?</>}
           </p>
         ) : all ? null : app.isLoadingData ? (

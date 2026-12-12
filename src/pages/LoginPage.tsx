@@ -34,7 +34,6 @@ export function LoginPage() {
         <img src={import.meta.env.BASE_URL + 'login_illustration.png'} width={872} height={602} alt="" />
       </div>
       <div className="login-panel">
-        <img src={import.meta.env.BASE_URL + 'icon.png'} alt="" className="brand-icon" />
         <h1>Calisthenics Slop</h1>
 
         <form className="login-form" onSubmit={e => {
