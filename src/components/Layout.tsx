@@ -30,7 +30,7 @@ export function Layout() {
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const { title, backTo } = getHeader(pathname);
-  const [profilePanel, setProfilePanel] = useState<'profile' | 'history' | null>(null);
+  const [profilePanel, setProfilePanel] = useState<'profile' | 'history' | 'all-history' | null>(null);
   const [signingOut, setSigningOut] = useState(false);
   const [signOutError, setSignOutError] = useState<string | null>(null);
   const profileName = app.isGuest ? 'Guest' : app.user?.email;
@@ -119,11 +119,14 @@ export function Layout() {
               {signOutError && <p className="login-error" role="alert">{signOutError}</p>}
               <Link to="/about" className="btn btn-muted" onClick={() => setProfilePanel(null)}>About</Link>
               <button className="btn btn-muted" onClick={() => setProfilePanel('history')}>Delete my history</button>
+              <button className="btn btn-muted" onClick={() => setProfilePanel('all-history')}>Delete all history</button>
               {signOutButton}
             </div>
           </Modal>
         )}
-        {profilePanel === 'history' && <DeleteHistoryDialog onBack={() => setProfilePanel('profile')} />}
+        {(profilePanel === 'history' || profilePanel === 'all-history') && (
+          <DeleteHistoryDialog key={profilePanel} all={profilePanel === 'all-history'} onBack={() => setProfilePanel('profile')} />
+        )}
 
         <main className="main-view">
           {app.isLoadingData && pathname !== '/about'

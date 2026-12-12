@@ -21,6 +21,8 @@ interface AppState {
   justUnlocked: Progression | null;
 }
 
+type HistoryScope = { kind: 'all' } | { kind: 'progression'; progressionId: string };
+
 interface AppActions {
   signIn: (email: string, password: string) => Promise<void>;
   signUp: (email: string, password: string) => Promise<void>;
@@ -28,7 +30,7 @@ interface AppActions {
   continueAsGuest: () => Promise<void>;
   clearAuthError: () => void;
   loadLogs: (progressionId: string) => Promise<void>;
-  deleteProgressionHistory: (progressionId: string) => Promise<void>;
+  deleteHistory: (scope: HistoryScope) => Promise<void>;
   saveWorkout: (progression: Progression, sets: number | null, reps: number | null, seconds: number | null, notes: string | null) => Promise<void>;
   dismissUnlocked: () => void;
   currentStep: (seriesId: number) => number;
@@ -125,31 +127,31 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     if (data && cloudUserIdRef.current === userId && latestLogRequest.current === request) setCloudLogs(data);
   }, [userId]);
 
-  const deleteProgressionHistory = useCallback(async (progressionId: string) => {
-    if (!progressionsRef.current.some(progression => progression.id === progressionId)) {
+  const deleteHistory = useCallback(async (scope: HistoryScope) => {
+    if (scope.kind === 'progression' && !progressionsRef.current.some(progression => progression.id === scope.progressionId)) {
       throw new Error('Choose an available exercise progression.');
     }
+    const matchesProgression = (progressionId: string) => scope.kind === 'all' || progressionId === scope.progressionId;
 
     if (isGuest) {
       const updated = await updateGuestData(data => {
         if (!data.active) throw new Error('Your guest session ended.');
-        return { ...data, logs: data.logs.filter(log => log.progression_id !== progressionId) };
+        return { ...data, logs: data.logs.filter(log => !matchesProgression(log.progression_id)) };
       });
       setGuestData(updated);
       return;
     }
 
-    if (!userId) throw new Error('Sign in to delete your workout history.');
-    const { error } = await supabase.from('workout_logs').delete()
-      .eq('user_id', userId)
-      .eq('progression_id', progressionId);
+    if (!userId || cloudUserIdRef.current !== userId) throw new Error('Sign in to delete your workout history.');
+    const query = supabase.from('workout_logs').delete().eq('user_id', userId);
+    const { error } = await (scope.kind === 'all' ? query : query.eq('progression_id', scope.progressionId));
     if (error) throw new Error(error.message);
 
     const request = latestLogRequest.current;
-    if (request?.userId === userId && request.progressionId === progressionId) {
+    if (request?.userId === userId && matchesProgression(request.progressionId)) {
       latestLogRequest.current = null;
     }
-    setCloudLogs(previous => previous.filter(log => log.user_id !== userId || log.progression_id !== progressionId));
+    setCloudLogs(previous => previous.filter(log => log.user_id !== userId || !matchesProgression(log.progression_id)));
     setHistoryRevision(revision => revision + 1);
   }, [isGuest, userId]);
 
@@ -312,7 +314,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   return (
     <AppContext.Provider value={{
       user, isGuest, progressions, userStatuses, logs, historyRevision, isLoadingData, isLoadingAuth, authError, signUpSuccess, justUnlocked,
-      signIn, signUp, signOut, continueAsGuest, clearAuthError, loadLogs, deleteProgressionHistory, saveWorkout, dismissUnlocked,
+      signIn, signUp, signOut, continueAsGuest, clearAuthError, loadLogs, deleteHistory, saveWorkout, dismissUnlocked,
       currentStep, beginnerDone, isMastered, beginnerMetCount, isBeginnerPhase, currentProgression, progressionsFor,
     }}>
       {children}

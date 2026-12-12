@@ -4,22 +4,22 @@ import { SERIES_NAMES } from '../types';
 import { Modal } from './Modal';
 import { Spinner } from './Spinner';
 
-export function DeleteHistoryDialog({ onBack }: { onBack: () => void }) {
+export function DeleteHistoryDialog({ all, onBack }: { all: boolean; onBack: () => void }) {
   const app = useApp();
   const [progressionId, setProgressionId] = useState('');
-  const [confirming, setConfirming] = useState(false);
+  const [confirming, setConfirming] = useState(all);
   const [deleting, setDeleting] = useState(false);
   const [feedback, setFeedback] = useState<{ message: string; failed: boolean } | null>(null);
   const progression = app.progressions.find(item => item.id === progressionId);
   const cancelRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
-    if (confirming) cancelRef.current?.focus();
-  }, [confirming]);
+    if (confirming || all) cancelRef.current?.focus();
+  }, [confirming, all]);
 
   function cancel() {
     if (deleting) return;
-    if (confirming) {
+    if (confirming && !all) {
       setConfirming(false);
       setFeedback(null);
     } else {
@@ -28,8 +28,11 @@ export function DeleteHistoryDialog({ onBack }: { onBack: () => void }) {
   }
 
   async function submit() {
-    if (!progression || deleting) return;
+    const scope = all ? { kind: 'all' } as const
+      : progression ? { kind: 'progression', progressionId: progression.id } as const : null;
+    if (!scope || deleting) return;
     if (!confirming) {
+      if (all) return;
       setConfirming(true);
       setFeedback(null);
       return;
@@ -38,8 +41,11 @@ export function DeleteHistoryDialog({ onBack }: { onBack: () => void }) {
     setDeleting(true);
     setFeedback(null);
     try {
-      await app.deleteProgressionHistory(progression.id);
-      setFeedback({ message: 'History cleared for ' + progression.name + '.', failed: false });
+      await app.deleteHistory(scope);
+      setFeedback({
+        message: all ? 'All workout history cleared.' : 'History cleared for ' + progression?.name + '.',
+        failed: false,
+      });
       setProgressionId('');
       setConfirming(false);
     } catch (error) {
@@ -55,15 +61,19 @@ export function DeleteHistoryDialog({ onBack }: { onBack: () => void }) {
   return (
     <Modal titleId="history-settings-heading" onClose={cancel}>
       <div className="modal-header">
-        <h2 className="modal-title" id="history-settings-heading">Delete my history</h2>
+        <h2 className="modal-title" id="history-settings-heading">{all ? 'Delete all history' : 'Delete my history'}</h2>
       </div>
       <form className="profile-actions" onSubmit={event => {
         event.preventDefault();
         void submit();
       }}>
-        {confirming && progression ? (
-          <p role="status">Permanently delete all workout logs for <strong>{progression.name}</strong>?</p>
-        ) : app.isLoadingData ? (
+        {confirming ? (
+          <p role="status">
+            {all
+              ? 'Permanently delete all your workout logs across every exercise progression?'
+              : <>Permanently delete all workout logs for <strong>{progression?.name}</strong>?</>}
+          </p>
+        ) : all ? null : app.isLoadingData ? (
           <div className="panel-loading"><Spinner label="Loading exercise progressions" /></div>
         ) : app.progressions.length === 0 ? (
           <p className="subtle">No exercise progressions are available.</p>
@@ -106,15 +116,17 @@ export function DeleteHistoryDialog({ onBack }: { onBack: () => void }) {
           <button ref={cancelRef} type="button" className="btn btn-muted" disabled={deleting} onClick={cancel}>
             {confirming ? 'Cancel' : 'Back to profile'}
           </button>
-          <button
-            type="submit"
-            className={confirming ? 'btn btn-danger' : 'btn btn-primary'}
-            disabled={!progression || deleting}
-            aria-busy={deleting}
-            aria-label={deleting ? 'Deleting history' : undefined}
-          >
-            {deleting ? <Spinner /> : confirming ? 'Delete history' : 'Review deletion'}
-          </button>
+          {(!all || confirming) && (
+            <button
+              type="submit"
+              className={confirming ? 'btn btn-danger' : 'btn btn-primary'}
+              disabled={(!all && !progression) || deleting}
+              aria-busy={deleting}
+              aria-label={deleting ? 'Deleting history' : undefined}
+            >
+              {deleting ? <Spinner /> : all ? 'Delete all history' : confirming ? 'Delete history' : 'Review deletion'}
+            </button>
+          )}
         </div>
       </form>
     </Modal>
