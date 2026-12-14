@@ -27,6 +27,10 @@ export function AboutPage() {
           <h2 className="section-heading">Program changes</h2>
           <ul>
             <li>
+              <time dateTime="2026-12-13">December 13, 2026</time>. Restored the leaderboard. Set a username in
+              Profile settings to appear in the rankings.
+            </li>
+            <li>
               <time dateTime="2026-12-13">December 13, 2026</time>. Moved the app to its own GitHub repository and
               deployment. The app still lives at stuffbyalex.net/calisthenics-slop.
             </li>
