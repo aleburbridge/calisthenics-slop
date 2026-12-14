@@ -27,6 +27,10 @@ export function AboutPage() {
           <h2 className="section-heading">Changelog</h2>
           <ul>
             <li>
+              <time dateTime="2026-12-13">December 13, 2026</time>. Moved the leaderboard and suggested workout to the
+              bottom of the home page, added section dividers, and removed the leaderboard’s progress dots.
+            </li>
+            <li>
               <time dateTime="2026-12-13">December 13, 2026</time>. Profile settings now has one button to reset progress
               for all exercises. The reset requires confirmation and clears workout history.
             </li>

@@ -109,17 +109,19 @@ export function TodayWorkout() {
     : null;
 
   return (
-    <Link to={'/series/' + rec.seriesId} className="workout-feature">
-      <div>
-        <div className="section-label">Suggested workout for today</div>
-        <h2>{rec.progression.name}</h2>
-        <p>{seriesName} · Step {rec.progression.step_number}</p>
-      </div>
-      <div className="workout-feature-count">
-        <strong>{rec.secs != null ? `3 × ${rec.secs}s` : `3 × ${rec.reps}`}</strong>
-        {pctLabel && <span>{pctLabel}</span>}
-      </div>
-      <span className="chevron" aria-hidden="true">›</span>
-    </Link>
+    <section aria-labelledby="suggested-workout-heading">
+      <h2 className="section-heading" id="suggested-workout-heading">Suggested workout for today</h2>
+      <Link to={'/series/' + rec.seriesId} className="workout-feature">
+        <div>
+          <h3>{rec.progression.name}</h3>
+          <p>{seriesName} · Step {rec.progression.step_number}</p>
+        </div>
+        <div className="workout-feature-count">
+          <strong>{rec.secs != null ? `3 × ${rec.secs}s` : `3 × ${rec.reps}`}</strong>
+          {pctLabel && <span>{pctLabel}</span>}
+        </div>
+        <span className="chevron" aria-hidden="true">›</span>
+      </Link>
+    </section>
   );
 }

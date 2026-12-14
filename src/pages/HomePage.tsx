@@ -10,7 +10,6 @@ export function HomePage() {
   return (
     <div className="page">
       <div className="page-inner dashboard">
-        <TodayWorkout />
         <section aria-labelledby="series-heading">
           <h2 className="section-heading" id="series-heading">Exercises</h2>
           <div className="home-grid">
@@ -19,13 +18,18 @@ export function HomePage() {
             ))}
           </div>
         </section>
+        <hr className="dashboard-divider" />
         <section aria-labelledby="for-alex-heading">
           <h2 className="section-heading" id="for-alex-heading">For Alex</h2>
           <div className="home-grid">
             <SeriesCardLink seriesId={FIX_APT_SERIES_ID} />
           </div>
         </section>
-        {!isGuest && user && <Leaderboard key={`${user.id}:${historyRevision}:${leaderboardRevision}`} userId={user.id} />}
+        <hr className="dashboard-divider" />
+        <div className="dashboard-bottom">
+          {!isGuest && user && <Leaderboard key={`${user.id}:${historyRevision}:${leaderboardRevision}`} userId={user.id} />}
+          <TodayWorkout />
+        </div>
       </div>
     </div>
   );
