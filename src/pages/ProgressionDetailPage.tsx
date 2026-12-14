@@ -74,7 +74,9 @@ export function ProgressionDetailPage() {
               {isFixApt ? (
                 <>
                   <p>{aptGoals.loading ? <Spinner label="Loading workout goal" /> : aptGoal?.text ?? 'Goal unavailable'}</p>
-                  <p className="subtle">{isTimedHold(progression) ? 'Each logged hold adds 5 seconds.' : 'Each logged set adds 1 rep.'}</p>
+                  <p className="subtle">{isTimedHold(progression)
+                    ? 'Aim for 5 seconds longer than your last hold.'
+                    : 'Aim for 1 more rep than your last set.'}</p>
                 </>
               ) : <p>{inBeginner ? beginnerGateDisplayString(progression) : gateDisplayString(progression)}</p>}
               {inBeginner && <p className="subtle">To advance after unlocking, meet the next goal. {gateDisplayString(progression)}</p>}

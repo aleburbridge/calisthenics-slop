@@ -61,6 +61,10 @@ export function AboutPage() {
           <h2 className="section-heading">Program changes</h2>
           <ul>
             <li>
+              <time dateTime="2026-12-14">December 14, 2026</time>. The new goal for Dead Bugs is 1 more rep than your last set.
+              Posterior Tilt Plank adds 5 seconds to your last hold.
+            </li>
+            <li>
               <time dateTime="2026-12-13">December 13, 2026</time>. Removed Shoulderstand Squats so the series starts
               with Jackknife Squats. Replaced Uneven Squats with Half Wall-Supported One-Leg Squats at step 6 and
               added Wall-Supported Full One-Leg Squats at step 7.
