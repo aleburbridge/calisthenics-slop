@@ -78,8 +78,8 @@ export function Layout() {
 
         <WorkoutStreak streak={streak} />
 
-        <nav className="sidebar-nav" aria-label="Training">
-          <NavLink to="/" className="nav-link nav-home" end>Training</NavLink>
+        <nav className="sidebar-nav" aria-label="Main">
+          <NavLink to="/" className="nav-link nav-home" end>Home</NavLink>
           <p className="sidebar-label">Exercise series</p>
           {SERIES_NAMES.slice(0, FIX_APT_SERIES_ID - 1).map((name, index) => (
             <SeriesCardLink key={name} seriesId={index + 1} compact />
@@ -100,7 +100,7 @@ export function Layout() {
       <div className="main-content">
         <header className="mobile-header">
           {backTo ? (
-            <Link to={backTo} className="icon-btn" aria-label="Back">
+            <Link to={backTo} className="icon-btn" aria-label={backTo === '/' ? 'Back to Home' : 'Back'}>
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                 <path d="M15 18l-6-6 6-6" />
               </svg>

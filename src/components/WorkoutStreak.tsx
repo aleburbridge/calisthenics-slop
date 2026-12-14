@@ -38,12 +38,8 @@ async function loadWorkoutStreak(userId: string, date: Date, signal: AbortSignal
   return null;
 }
 
-export function useWorkoutStreak(): number | null | undefined {
-  const { user, isGuest, logs, historyRevision } = useApp();
-  const userId = user?.id;
-  const guestLogs = isGuest ? logs : null;
+export function useLocalWorkoutDate(): Date {
   const [date, setDate] = useState(() => new Date());
-  const [cloud, setCloud] = useState<{ userId: string; streak: number | null }>();
 
   useEffect(() => {
     let midnightTimer: number;
@@ -67,6 +63,16 @@ export function useWorkoutStreak(): number | null | undefined {
       document.removeEventListener('visibilitychange', refreshWhenVisible);
     };
   }, []);
+
+  return date;
+}
+
+export function useWorkoutStreak(): number | null | undefined {
+  const { user, isGuest, logs, historyRevision } = useApp();
+  const userId = user?.id;
+  const guestLogs = isGuest ? logs : null;
+  const date = useLocalWorkoutDate();
+  const [cloud, setCloud] = useState<{ userId: string; streak: number | null }>();
 
   useEffect(() => {
     if (!userId) return;

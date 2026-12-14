@@ -34,6 +34,8 @@ for a public client. Never commit the service-role key.
 
 Apply [the leaderboard username migration](./supabase/migration_leaderboard_usernames.sql)
 in the Supabase SQL editor to enable profile usernames and leaderboard entries.
+Then apply [the leaderboard streak migration](./supabase/migration_leaderboard_streaks.sql)
+to make current streaks available to the app.
 
 For an existing database, apply [the squat progression migration](./supabase/migration_squat_progression.sql)
 in the Supabase SQL editor before publishing the updated app. It preserves existing squat workout logs.

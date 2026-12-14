@@ -27,6 +27,11 @@ export function AboutPage() {
           <h2 className="section-heading">Changelog</h2>
           <ul>
             <li>
+              <time dateTime="2026-12-13">December 13, 2026</time>. Added current workout streaks to the leaderboard
+              and a prompt to set a username for accounts that haven’t joined yet. Simplified the home page and streak display.
+              Added a link back to Home on every exercise series page.
+            </li>
+            <li>
               <time dateTime="2026-12-13">December 13, 2026</time>. Added the app version to the sidebar and gave
               workout program changes their own section on this page.
             </li>
