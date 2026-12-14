@@ -87,6 +87,14 @@ img { max-width: 100%; }
   white-space: nowrap;
 }
 
+.sidebar-version {
+  display: block;
+  color: var(--muted);
+  font-size: var(--fs-sm);
+  font-weight: 400;
+  line-height: 1.25;
+}
+
 .workout-streak {
   display: flex;
   align-items: center;

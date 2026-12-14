@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { version } from '../../package.json';
 import { useApp } from '../AppContext';
 import { SeriesCardLink } from './SeriesCardLink';
 import { ConfettiOverlay } from './ConfettiOverlay';
@@ -69,7 +70,10 @@ export function Layout() {
       <aside className="sidebar">
         <Link to="/" className="sidebar-brand">
           <img src={import.meta.env.BASE_URL + 'icon.png'} alt="" className="brand-icon" />
-          <span>Calisthenics Slop</span>
+          <span>
+            Calisthenics Slop
+            <span className="sidebar-version">{version}</span>
+          </span>
         </Link>
 
         <WorkoutStreak streak={streak} />

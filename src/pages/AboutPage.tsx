@@ -24,8 +24,12 @@ export function AboutPage() {
           <p>Track workouts and advance through bodyweight exercise progressions based on Paul Wade’s <cite>Convict Conditioning</cite>.</p>
         </div>
         <section className="card detail-card">
-          <h2 className="section-heading">Program changes</h2>
+          <h2 className="section-heading">Changelog</h2>
           <ul>
+            <li>
+              <time dateTime="2026-12-13">December 13, 2026</time>. Added the app version to the sidebar and gave
+              workout program changes their own section on this page.
+            </li>
             <li>
               <time dateTime="2026-12-13">December 13, 2026</time>. Restored the leaderboard. Set a username in
               Profile settings to appear in the rankings.
@@ -34,6 +38,11 @@ export function AboutPage() {
               <time dateTime="2026-12-13">December 13, 2026</time>. Moved the app to its own GitHub repository and
               deployment. The app still lives at stuffbyalex.net/calisthenics-slop.
             </li>
+          </ul>
+        </section>
+        <section className="card detail-card">
+          <h2 className="section-heading">Program changes</h2>
+          <ul>
             <li>
               <time dateTime="2026-12-13">December 13, 2026</time>. Removed Shoulderstand Squats so the series starts
               with Jackknife Squats. Replaced Uneven Squats with Half Wall-Supported One-Leg Squats at step 6 and
