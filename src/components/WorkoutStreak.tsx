@@ -95,10 +95,14 @@ export function useWorkoutStreak(): number | null | undefined {
 export function WorkoutStreak({ streak, compact = false }: { streak?: number | null; compact?: boolean }) {
   const duration = typeof streak === 'number' ? `${streak} ${streak === 1 ? 'day' : 'days'}` : null;
   return (
-    <div className={compact ? 'workout-streak workout-streak-compact' : 'workout-streak'} role="status">
+    <div
+      className={compact ? 'workout-streak workout-streak-compact' : 'workout-streak'}
+      role="status"
+      aria-label={compact ? undefined : 'Workout streak'}
+    >
       <span className="workout-streak-icon" aria-hidden="true">🔥</span>
       <div>
-        <p className="workout-streak-label">{compact ? 'Streak' : 'Workout streak'}</p>
+        {compact && <p className="workout-streak-label">Streak</p>}
         <p className="workout-streak-value">{duration ?? (streak === null ? 'Unavailable' : 'Loading…')}</p>
       </div>
     </div>
