@@ -61,7 +61,7 @@ export function Leaderboard({ userId }: { userId: string }) {
                 {row.username}
                 {row.weekly_sets > 0 && (
                   <span style={{ fontWeight: 400, color: 'color-mix(in srgb, var(--ink) 45%, transparent)', fontSize: 'var(--fs-sm)', marginLeft: 6 }}>
-                    ({row.weekly_sets} set{row.weekly_sets !== 1 ? 's' : ''} this week)
+                    · {row.weekly_sets} set{row.weekly_sets !== 1 ? 's' : ''} this week
                   </span>
                 )}
               </span>
@@ -72,7 +72,7 @@ export function Leaderboard({ userId }: { userId: string }) {
               </span>
               <span className="leaderboard-score">
                 {row.total_score}/60{' '}
-                <span className="leaderboard-score-label">beginner standards met</span>
+                <span className="leaderboard-score-label">steps unlocked</span>
               </span>
             </div>
           ))}

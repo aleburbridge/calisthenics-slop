@@ -18,7 +18,6 @@ export function HomePage() {
             ))}
           </div>
         </section>
-        <hr className="dashboard-divider" />
         <section aria-labelledby="for-alex-heading">
           <h2 className="section-heading" id="for-alex-heading">For Alex</h2>
           <div className="home-grid">
