@@ -6,7 +6,7 @@ import { SeriesCardLink } from './SeriesCardLink';
 import { ConfettiOverlay } from './ConfettiOverlay';
 import { LoadingScreen, Spinner } from './Spinner';
 import { Modal } from './Modal';
-import { DeleteHistoryDialog } from './DeleteHistoryDialog';
+import { ResetProgressDialog } from './ResetProgressDialog';
 import { ProfileUsernameForm } from './ProfileUsernameForm';
 import { useWorkoutStreak, WorkoutStreak } from './WorkoutStreak';
 import { FIX_APT_SERIES_ID, SERIES_NAMES } from '../types';
@@ -33,7 +33,7 @@ export function Layout() {
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const { title, backTo } = getHeader(pathname);
-  const [profilePanel, setProfilePanel] = useState<'profile' | 'history' | 'all-history' | null>(null);
+  const [profilePanel, setProfilePanel] = useState<'profile' | 'reset-progress' | null>(null);
   const [signingOut, setSigningOut] = useState(false);
   const [signOutError, setSignOutError] = useState<string | null>(null);
   const profileName = app.isGuest ? 'Guest' : app.user?.email;
@@ -55,7 +55,7 @@ export function Layout() {
 
   const signOutButton = (
     <button
-      className="btn btn-muted sign-out"
+      className="btn btn-secondary sign-out"
       onClick={signOut}
       disabled={signingOut}
       aria-busy={signingOut}
@@ -120,7 +120,7 @@ export function Layout() {
           )}
         </header>
 
-        {profilePanel === 'profile' && (
+        {profilePanel && (
           <Modal titleId="profile-heading" onClose={() => setProfilePanel(null)}>
             <div className="modal-header">
               <h2 className="modal-title" id="profile-heading">Profile settings</h2>
@@ -131,14 +131,13 @@ export function Layout() {
               {app.user && <ProfileUsernameForm key={app.user.id} userId={app.user.id} onSaved={app.refreshLeaderboard} />}
               {signOutError && <p className="login-error" role="alert">{signOutError}</p>}
               <Link to="/about" className="btn btn-muted" onClick={() => setProfilePanel(null)}>About</Link>
-              <button className="btn btn-muted" onClick={() => setProfilePanel('history')}>Delete my history</button>
-              <button className="btn btn-muted" onClick={() => setProfilePanel('all-history')}>Delete all history</button>
+              <button className="btn btn-danger" onClick={() => setProfilePanel('reset-progress')}>Reset progress for all exercises</button>
               {signOutButton}
             </div>
           </Modal>
         )}
-        {(profilePanel === 'history' || profilePanel === 'all-history') && (
-          <DeleteHistoryDialog key={profilePanel} all={profilePanel === 'all-history'} onBack={() => setProfilePanel('profile')} />
+        {profilePanel === 'reset-progress' && (
+          <ResetProgressDialog onClose={() => setProfilePanel('profile')} />
         )}
 
         <main className="main-view">

@@ -1,9 +1,10 @@
 import { useLayoutEffect, useRef } from 'react';
 import type { ReactNode } from 'react';
 
-export function Modal({ children, titleId, onClose }: {
+export function Modal({ children, titleId, descriptionId, onClose }: {
   children: ReactNode;
   titleId: string;
+  descriptionId?: string;
   onClose: () => void;
 }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
@@ -24,6 +25,7 @@ export function Modal({ children, titleId, onClose }: {
       ref={dialogRef}
       className="modal-sheet"
       aria-labelledby={titleId}
+      aria-describedby={descriptionId}
       onCancel={event => {
         event.preventDefault();
         onClose();

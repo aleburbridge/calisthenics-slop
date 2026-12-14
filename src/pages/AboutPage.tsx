@@ -27,6 +27,10 @@ export function AboutPage() {
           <h2 className="section-heading">Changelog</h2>
           <ul>
             <li>
+              <time dateTime="2026-12-13">December 13, 2026</time>. Profile settings now has one button to reset progress
+              for all exercises. The reset requires confirmation and clears workout history.
+            </li>
+            <li>
               <time dateTime="2026-12-13">December 13, 2026</time>. Added current workout streaks to the leaderboard
               and a prompt to set a username for accounts that haven’t joined yet. Simplified the home page and streak display.
               Added a link back to Home on every exercise series page.

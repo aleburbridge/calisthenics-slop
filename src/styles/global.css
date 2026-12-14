@@ -190,6 +190,8 @@ img { max-width: 100%; }
 .btn-primary:not(:disabled):hover { background: var(--primary-hover); }
 .btn-danger { background: var(--danger); color: var(--bg); }
 .btn-danger:not(:disabled):hover { background: #ffb5b5; }
+.btn-secondary { border-color: var(--line-strong); background: var(--line); color: var(--ink); }
+.btn-secondary:not(:disabled):hover { background: var(--line-strong); }
 .btn-muted { border-color: var(--line-strong); color: var(--ink); }
 .btn-muted:not(:disabled):hover, .icon-btn:hover { background: var(--surface-hover); }
 .sign-out { min-height: 36px; }
@@ -424,8 +426,8 @@ img { max-width: 100%; }
 .profile-username-form { display: grid; gap: 8px; padding-bottom: 12px; border-bottom: 1px solid var(--line); }
 .profile-username-hint { color: var(--muted); font-size: var(--fs-sm); }
 .profile-username-message { color: var(--success); font-size: var(--fs-sm); }
-.history-actions { display: flex; flex-wrap: wrap; gap: 8px; }
-.history-actions .btn { flex: 1 0 112px; width: auto; }
+.reset-progress-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.reset-progress-actions .btn { flex: 1 0 112px; width: auto; }
 .modal-exercise-name { font-size: 20px; font-weight: 650; }
 .stopwatch-display, .rep-display { font-size: 40px; line-height: 1.2; font-weight: 700; font-variant-numeric: tabular-nums; }
 .stopwatch-display { padding: 18px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--bg); text-align: center; }
