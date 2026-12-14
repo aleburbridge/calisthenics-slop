@@ -12,7 +12,7 @@ export function HomePage() {
       <div className="page-inner dashboard">
         <TodayWorkout />
         <section aria-labelledby="series-heading">
-          <h2 className="section-heading" id="series-heading">Exercise series</h2>
+          <h2 className="section-heading" id="series-heading">Exercises</h2>
           <div className="home-grid">
             {SERIES_NAMES.slice(0, FIX_APT_SERIES_ID - 1).map((name, index) => (
               <SeriesCardLink key={name} seriesId={index + 1} />

@@ -22,7 +22,7 @@ export function SeriesDetailPage() {
     <div className="page">
       <div className="page-inner">
         <Link to="/" className="breadcrumb"><span aria-hidden="true">‹ </span>Back to Home</Link>
-        <h1 className="page-title">{seriesName ?? 'Exercise series'}</h1>
+        <h1 className="page-title">{seriesName ?? 'Exercises'}</h1>
         {progressions.length > 0 ? (
           <div className="step-list">
             {progressions.map(p => (
@@ -31,7 +31,7 @@ export function SeriesDetailPage() {
             ))}
           </div>
         ) : (
-          <p className="card empty-state">{seriesName ? 'No exercises available.' : 'Exercise series not found.'}</p>
+          <p className="card empty-state">{seriesName ? 'No exercises available.' : 'Exercises not found.'}</p>
         )}
         {retired.length > 0 && (
           <details className="card detail-card">

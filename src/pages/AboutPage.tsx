@@ -33,7 +33,7 @@ export function AboutPage() {
             <li>
               <time dateTime="2026-12-13">December 13, 2026</time>. Added current workout streaks to the leaderboard
               and a prompt to set a username for accounts that haven’t joined yet. Simplified the home page and streak display.
-              Added a link back to Home on every exercise series page.
+              Added a link back to Home from each exercise’s page.
             </li>
             <li>
               <time dateTime="2026-12-13">December 13, 2026</time>. Added the app version to the sidebar and gave

@@ -20,7 +20,7 @@ function getHeader(path: string) {
   const series = path.match(/^(\/series\/(\d+))(\/progression\/[^/]+)?$/);
   if (series) {
     return {
-      title: SERIES_NAMES[Number(series[2]) - 1] ?? 'Exercise series',
+      title: SERIES_NAMES[Number(series[2]) - 1] ?? 'Exercises',
       backTo: series[3] ? series[1] : '/',
     };
   }
@@ -80,7 +80,7 @@ export function Layout() {
 
         <nav className="sidebar-nav" aria-label="Main">
           <NavLink to="/" className="nav-link nav-home" end>Home</NavLink>
-          <p className="sidebar-label">Exercise series</p>
+          <p className="sidebar-label">Exercises</p>
           {SERIES_NAMES.slice(0, FIX_APT_SERIES_ID - 1).map((name, index) => (
             <SeriesCardLink key={name} seriesId={index + 1} compact />
           ))}
@@ -142,7 +142,7 @@ export function Layout() {
 
         <main className="main-view">
           {app.isLoadingData && pathname !== '/about'
-            ? <LoadingScreen label="Loading exercise series" />
+            ? <LoadingScreen label="Loading exercises" />
             : <Outlet />}
         </main>
       </div>
