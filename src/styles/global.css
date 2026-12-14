@@ -104,11 +104,16 @@ img { max-width: 100%; }
   line-height: 1.25;
 }
 
-.workout-streak-icon { font-size: 22px; }
+.workout-streak-icon {
+  flex: none;
+  height: 36px;
+  aspect-ratio: 1 / 2;
+  filter: drop-shadow(0 0 4px rgb(255 113 0 / 40%));
+}
 .workout-streak-label { color: var(--muted); font-size: var(--fs-sm); font-weight: 600; }
 .workout-streak-value { color: var(--gold); font-size: var(--fs-lg); font-weight: 700; font-variant-numeric: tabular-nums; }
 .workout-streak-compact { flex: none; gap: 5px; margin: 0; padding: 0; }
-.workout-streak-compact .workout-streak-icon { font-size: 15px; }
+.workout-streak-compact .workout-streak-icon { height: 30px; }
 .workout-streak-compact .workout-streak-label { font-size: 10px; }
 .workout-streak-compact .workout-streak-value { font-size: var(--fs-sm); }
 
@@ -351,7 +356,8 @@ img { max-width: 100%; }
 .leaderboard-rank { width: 25px; flex: none; color: var(--muted); font-weight: 600; }
 .leaderboard-rank.top3 { color: var(--gold); }
 .leaderboard-name { flex: 1; min-width: 0; overflow: hidden; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
-.leaderboard-streak { display: flex; gap: 4px; min-width: 64px; justify-content: flex-end; color: var(--gold); font-size: var(--fs-sm); font-weight: 650; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.leaderboard-streak { display: flex; align-items: center; gap: 4px; min-width: 64px; justify-content: flex-end; color: var(--gold); font-size: var(--fs-sm); font-weight: 650; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.leaderboard-streak .workout-streak-icon { height: 22px; }
 .leaderboard-score { min-width: 40px; text-align: right; font-weight: 650; white-space: nowrap; }
 .leaderboard-score-label { color: var(--muted); font-size: var(--fs-sm); font-weight: 400; }
 

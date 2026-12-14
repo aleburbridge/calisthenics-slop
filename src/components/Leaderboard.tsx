@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '../supabase';
 import { Spinner } from './Spinner';
-import { useLocalWorkoutDate } from './WorkoutStreak';
+import { StreakIcon, useLocalWorkoutDate } from './WorkoutStreak';
 
 interface LeaderboardEntry {
   username: string;
@@ -66,7 +66,7 @@ export function Leaderboard({ userId }: { userId: string }) {
                 )}
               </span>
               <span className="leaderboard-streak">
-                <span aria-hidden="true">🔥</span>
+                <StreakIcon />
                 <span className="sr-only">Streak: </span>
                 {row.streak_days} {row.streak_days === 1 ? 'day' : 'days'}
               </span>

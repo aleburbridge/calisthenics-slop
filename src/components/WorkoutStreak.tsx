@@ -92,6 +92,10 @@ export function useWorkoutStreak(): number | null | undefined {
   return isGuest ? guestStreak : cloud?.userId === userId ? cloud?.streak : undefined;
 }
 
+export function StreakIcon() {
+  return <img className="workout-streak-icon" src={import.meta.env.BASE_URL + 'streak-flame.png'} alt="" />;
+}
+
 export function WorkoutStreak({ streak, compact = false }: { streak?: number | null; compact?: boolean }) {
   const duration = typeof streak === 'number' ? `${streak} ${streak === 1 ? 'day' : 'days'}` : null;
   return (
@@ -100,7 +104,7 @@ export function WorkoutStreak({ streak, compact = false }: { streak?: number | n
       role="status"
       aria-label={compact ? undefined : 'Workout streak'}
     >
-      <span className="workout-streak-icon" aria-hidden="true">🔥</span>
+      <StreakIcon />
       <div>
         {compact && <p className="workout-streak-label">Streak</p>}
         <p className="workout-streak-value">{duration ?? (streak === null ? 'Unavailable' : 'Loading…')}</p>
