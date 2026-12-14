@@ -23,6 +23,15 @@ export function AboutPage() {
         <div className="card detail-card">
           <p>Track workouts and advance through bodyweight exercise progressions based on Paul Wade’s <cite>Convict Conditioning</cite>.</p>
         </div>
+        <section className="card detail-card">
+          <h2 className="section-heading">Program changes</h2>
+          <ul>
+            <li>
+              <time dateTime="2026-12-13">December 13, 2026</time>. Moved the app to its own GitHub repository and
+              deployment. The app still lives at stuffbyalex.net/calisthenics-slop.
+            </li>
+          </ul>
+        </section>
         <button className="about-art" onClick={testConfetti} aria-label="Play confetti">
           <img src={import.meta.env.BASE_URL + 'images/corner/toji.png'} alt="" />
         </button>

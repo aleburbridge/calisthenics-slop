@@ -19,9 +19,12 @@ npm run dev
 npm run build
 ```
 
-This builds into `../../calisthenics-slop/` (the folder GitHub Pages serves at
-`/calisthenics-slop/`). Commit both this source folder and the regenerated
-`../../calisthenics-slop/` output, then push — Pages redeploys automatically.
+This builds the static site into `dist/`. The GitHub Actions workflow builds
+and deploys the site to GitHub Pages on pushes to `main`.
+
+The project site inherits `stuffbyalex.net` from
+[`aleburbridge.github.io`](https://github.com/aleburbridge/aleburbridge.github.io).
+The repository name and Vite base path keep the app at `/calisthenics-slop/`.
 
 ## Supabase
 
