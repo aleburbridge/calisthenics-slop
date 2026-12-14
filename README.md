@@ -36,6 +36,8 @@ Apply [the leaderboard username migration](./supabase/migration_leaderboard_user
 in the Supabase SQL editor to enable profile usernames and leaderboard entries.
 Then apply [the leaderboard streak migration](./supabase/migration_leaderboard_streaks.sql)
 to make current streaks available to the app.
+Apply [the leaderboard beginner standards migration](./supabase/migration_leaderboard_beginner_standards.sql)
+after the beginner gates and leaderboard migrations to score only beginner standards met.
 
 For an existing database, apply [the squat progression migration](./supabase/migration_squat_progression.sql)
 in the Supabase SQL editor before publishing the updated app. It preserves existing squat workout logs.

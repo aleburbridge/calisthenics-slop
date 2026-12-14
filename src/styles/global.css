@@ -353,6 +353,7 @@ img { max-width: 100%; }
 .leaderboard-name { flex: 1; min-width: 0; overflow: hidden; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
 .leaderboard-streak { display: flex; gap: 4px; min-width: 64px; justify-content: flex-end; color: var(--gold); font-size: var(--fs-sm); font-weight: 650; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .leaderboard-score { min-width: 40px; text-align: right; font-weight: 650; white-space: nowrap; }
+.leaderboard-score-label { color: var(--muted); font-size: var(--fs-sm); font-weight: 400; }
 
 .step-list, .log-list { display: grid; gap: 8px; }
 .step-row { display: flex; align-items: center; gap: 14px; min-height: 66px; padding: 10px 14px; }
@@ -557,6 +558,8 @@ button.cal-cell:hover, .cal-cell.selected { background: var(--primary-soft); col
   .workout-feature-count strong { font-size: 16px; }
   .leaderboard-row { gap: 8px; }
   .leaderboard-streak { min-width: 0; }
+  .leaderboard-score { white-space: normal; }
+  .leaderboard-score-label { display: block; }
   .step-row { gap: 9px; padding-inline: 10px; }
 }
 

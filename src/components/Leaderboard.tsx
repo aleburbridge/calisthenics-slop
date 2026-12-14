@@ -71,8 +71,8 @@ export function Leaderboard({ userId }: { userId: string }) {
                 {row.streak_days} {row.streak_days === 1 ? 'day' : 'days'}
               </span>
               <span className="leaderboard-score">
-                {row.total_score}
-                <span style={{ fontSize: 'var(--fs-sm)', color: 'color-mix(in srgb, var(--ink) 45%, transparent)', fontWeight: 400 }}>/60</span>
+                {row.total_score}/60{' '}
+                <span className="leaderboard-score-label">beginner standards met</span>
               </span>
             </div>
           ))}

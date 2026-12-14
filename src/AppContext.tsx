@@ -278,24 +278,25 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     if (logErr) throw logErr;
 
     setCloudLogs(prev => [savedLog, ...prev]);
-    setHistoryRevision(revision => revision + 1);
-    if (progression.series_id === FIX_APT_SERIES_ID) return;
+    try {
+      const status = statusesRef.current.find(status => status.series_id === progression.series_id);
+      const progress = progressAfterWorkout(progression, status, [savedLog, ...logsRef.current]);
+      if (!progress) return;
 
-    const status = statusesRef.current.find(status => status.series_id === progression.series_id);
-    const progress = progressAfterWorkout(progression, status, [savedLog, ...logsRef.current]);
-    if (!progress) return;
-
-    if (status?.current_step === progress.current_step) {
-      await supabase.from('user_progression_status').update({ beginner_done: true })
-        .eq('user_id', u.id).eq('series_id', progression.series_id);
-    } else {
-      await supabase.from('user_progression_status').upsert(
-        { user_id: u.id, series_id: progression.series_id, ...progress },
-        { onConflict: 'user_id,series_id' },
-      );
+      if (status?.current_step === progress.current_step) {
+        await supabase.from('user_progression_status').update({ beginner_done: true })
+          .eq('user_id', u.id).eq('series_id', progression.series_id);
+      } else {
+        await supabase.from('user_progression_status').upsert(
+          { user_id: u.id, series_id: progression.series_id, ...progress },
+          { onConflict: 'user_id,series_id' },
+        );
+      }
+      setCloudStatuses(prev => withUpdatedStatus(prev, savedLog, progression.series_id, progress));
+      notifyUnlocked(progression, progress.current_step);
+    } finally {
+      setHistoryRevision(revision => revision + 1);
     }
-    setCloudStatuses(prev => withUpdatedStatus(prev, savedLog, progression.series_id, progress));
-    notifyUnlocked(progression, progress.current_step);
   }, [isGuest, notifyUnlocked]);
 
   // ── Auth ───────────────────────────────────────────────────────
