@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, Navigate, useParams } from 'react-router-dom';
 import { useApp } from '../AppContext';
 import { LogWorkoutModal } from '../components/LogWorkoutModal';
 import { Spinner } from '../components/Spinner';
@@ -21,6 +21,9 @@ export function ProgressionDetailPage() {
   }, [knownProgressionId, loadLogs]);
 
   if (!progression) {
+    if (app.progressionRecords.some(p => p.id === progressionId && p.step_number === null)) {
+      return <Navigate to="history" replace />;
+    }
     return (
       <div className="page">
         <div className="page-inner">

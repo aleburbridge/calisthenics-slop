@@ -9,7 +9,7 @@
 CREATE TABLE progressions (
     id              uuid PRIMARY KEY DEFAULT gen_random_uuid(),
     series_id       int  NOT NULL CHECK (series_id BETWEEN 1 AND 7),
-    step_number     int  NOT NULL CHECK (step_number BETWEEN 1 AND 10),
+    step_number     int  CHECK (step_number BETWEEN 1 AND 10), -- null for retired exercises with workout history
     name            text NOT NULL,
     description     text NOT NULL DEFAULT '',
     gate_value      text NOT NULL,   -- display string e.g. '3x50' or '2 min'
@@ -95,13 +95,13 @@ INSERT INTO progressions (series_id, step_number, name, description, gate_value,
 (1, 10, 'One-Arm Push-Ups',    'Full one-arm push-up. Body straight, lower chest to floor and push back using a single arm. Alternate arms each set.',                   '1x100', 1, 100, NULL, 'pushup_10'),
 
 -- ── Squats (series 2) ────────────────────────────────────────
-(2,  1, 'Shoulderstand Squats','Lie on back, raise legs over head into a shoulderstand. Bend knees to chest and extend. Lower back supported.',                            '3x50',  3, 50,  NULL, 'squat_01'),
-(2,  2, 'Jackknife Squats',    'Stand facing a support (table edge). Hold lightly for balance. Squat as deep as possible, using support to stay upright.',                 '3x40',  3, 40,  NULL, 'squat_02'),
-(2,  3, 'Supported Squats',    'Hold a support at waist height. Squat to full depth, using support to maintain upright torso.',                                            '3x30',  3, 30,  NULL, 'squat_03'),
-(2,  4, 'Half Squats',         'Freestanding squat, feet shoulder-width. Lower until thighs are parallel to floor. No support.',                                          '2x50',  2, 50,  NULL, 'squat_04'),
-(2,  5, 'Full Squats',         'Freestanding squat to full depth — thighs past parallel, heels on floor.',                                                                '2x30',  2, 30,  NULL, 'squat_05'),
-(2,  6, 'Close Squats',        'Full-depth squat with feet together.',                                                                                                    '2x20',  2, 20,  NULL, 'squat_06'),
-(2,  7, 'Uneven Squats',       'One foot on a basketball or raised surface, one on floor. Full squat. Alternate sides each set.',                                          '2x20',  2, 20,  NULL, 'squat_07'),
+(2,  1, 'Jackknife Squats',    'Stand facing a support (table edge). Hold lightly for balance. Squat as deep as possible, using support to stay upright.',                 '3x40',  3, 40,  NULL, 'squat_02'),
+(2,  2, 'Supported Squats',    'Hold a support at waist height. Squat to full depth, using support to maintain upright torso.',                                            '3x30',  3, 30,  NULL, 'squat_03'),
+(2,  3, 'Half Squats',         'Freestanding squat, feet shoulder-width. Lower until thighs are parallel to floor. No support.',                                          '2x50',  2, 50,  NULL, 'squat_04'),
+(2,  4, 'Full Squats',         'Freestanding squat to full depth — thighs past parallel, heels on floor.',                                                                '2x30',  2, 30,  NULL, 'squat_05'),
+(2,  5, 'Close Squats',        'Full-depth squat with feet together.',                                                                                                    '2x20',  2, 20,  NULL, 'squat_06'),
+(2,  6, 'Half Wall-Supported One-Leg Squats', 'Stand beside a wall with one hand against it for balance. Extend your free leg forward, squat halfway on your standing leg, then stand back up. Switch legs between sets.', '2x20', 2, 20, NULL, ''),
+(2,  7, 'Wall-Supported Full One-Leg Squats', 'Stand beside a wall with one hand against it for balance. Extend your free leg forward, squat to full depth on your standing leg, then stand back up. Switch legs between sets.', '2x20', 2, 20, NULL, ''),
 (2,  8, 'Half One-Leg Squats', 'Stand on one leg, other leg extended forward. Lower halfway and push back up.',                                                           '2x20',  2, 20,  NULL, 'squat_08'),
 (2,  9, 'Assisted One-Leg Squats','Pistol squat with one hand lightly touching a support for balance. Full depth.',                                                       '2x20',  2, 20,  NULL, 'squat_09'),
 (2, 10, 'One-Leg Squats',      'Full pistol squat. Stand on one leg, extend the other forward, lower to full depth, stand back up. No support.',                         '2x50',  2, 50,  NULL, 'squat_10'),

@@ -12,6 +12,7 @@ export function SeriesDetailPage() {
   const app = useApp();
   const seriesName = SERIES_NAMES[seriesId - 1];
   const progressions = app.progressionsFor(seriesId);
+  const retired = app.progressionRecords.filter(p => p.series_id === seriesId && p.step_number === null);
   const currentStep = app.currentStep(seriesId);
   const beginnerDone = app.beginnerDone(seriesId);
   const isFixApt = seriesId === FIX_APT_SERIES_ID;
@@ -30,6 +31,16 @@ export function SeriesDetailPage() {
           </div>
         ) : (
           <p className="card empty-state">{seriesName ? 'No exercises available.' : 'Exercise series not found.'}</p>
+        )}
+        {retired.length > 0 && (
+          <details className="card detail-card">
+            <summary>Previous exercise history</summary>
+            <ul>
+              {retired.map(p => (
+                <li key={p.id}><Link to={'progression/' + p.id + '/history'} className="text-link">{p.name}</Link></li>
+              ))}
+            </ul>
+          </details>
         )}
       </div>
     </div>

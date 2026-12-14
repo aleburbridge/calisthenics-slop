@@ -14,6 +14,8 @@ export interface Progression {
   beginner_seconds: number | null;
 }
 
+export type ProgressionRecord = Progression | (Pick<Progression, 'id' | 'series_id' | 'name'> & { step_number: null });
+
 export interface WorkoutLog {
   id: string;
   user_id: string;

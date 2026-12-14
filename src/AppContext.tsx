@@ -1,7 +1,7 @@
-import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import type { User } from '@supabase/supabase-js';
 import { supabase } from './supabase';
-import type { Progression, UserProgressionStatus, WorkoutLog } from './types';
+import type { Progression, ProgressionRecord, UserProgressionStatus, WorkoutLog } from './types';
 import { FIX_APT_SERIES_ID, fixAptStepForToday } from './types';
 import { guestUserId, readGuestData, updateGuestData, watchGuestData } from './guestStorage';
 import { progressAfterWorkout, withUpdatedStatus } from './progressionStatus';
@@ -11,6 +11,7 @@ interface AppState {
   user: User | null;
   isGuest: boolean;
   progressions: Progression[];
+  progressionRecords: ProgressionRecord[];
   userStatuses: UserProgressionStatus[];
   logs: WorkoutLog[];
   historyRevision: number;
@@ -48,7 +49,7 @@ const AppContext = createContext<AppState & AppActions>(null as never);
 
 export function AppProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
-  const [cloudProgressions, setCloudProgressions] = useState<Progression[]>([]);
+  const [cloudProgressions, setCloudProgressions] = useState<ProgressionRecord[]>([]);
   const [cloudStatuses, setCloudStatuses] = useState<UserProgressionStatus[]>([]);
   const [cloudLogs, setCloudLogs] = useState<WorkoutLog[]>([]);
   const [historyRevision, setHistoryRevision] = useState(0);
@@ -56,7 +57,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [guestData, setGuestData] = useState(readGuestData);
   const userId = user?.id;
   const isGuest = !user && guestData.active;
-  const progressions = isGuest ? guestProgressions : cloudProgressions;
+  const progressionRecords: ProgressionRecord[] = isGuest ? guestProgressions : cloudProgressions;
+  const progressions = useMemo(() => progressionRecords.filter(
+    (progression): progression is Progression => progression.step_number !== null,
+  ), [progressionRecords]);
   const userStatuses = isGuest ? guestData.statuses : cloudStatuses;
   const logs = isGuest ? guestData.logs : cloudLogs;
   const [loadedUserId, setLoadedUserId] = useState<string | null>(null);
@@ -133,7 +137,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   }, [userId]);
 
   const deleteHistory = useCallback(async (scope: HistoryScope) => {
-    if (scope.kind === 'progression' && !progressionsRef.current.some(progression => progression.id === scope.progressionId)) {
+    if (scope.kind === 'progression' && !progressionRecords.some(progression => progression.id === scope.progressionId)) {
       throw new Error('Choose an available exercise progression.');
     }
     const matchesProgression = (progressionId: string) => scope.kind === 'all' || progressionId === scope.progressionId;
@@ -177,7 +181,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     }
     setCloudLogs(previous => previous.filter(log => log.user_id !== userId || !matchesProgression(log.progression_id)));
     setHistoryRevision(revision => revision + 1);
-  }, [isGuest, userId]);
+  }, [isGuest, progressionRecords, userId]);
 
   // ── Helpers ────────────────────────────────────────────────────
 
@@ -340,7 +344,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   return (
     <AppContext.Provider value={{
-      user, isGuest, progressions, userStatuses, logs, historyRevision, leaderboardRevision, isLoadingData, isLoadingAuth, authError, signUpSuccess, justUnlocked,
+      user, isGuest, progressions, progressionRecords, userStatuses, logs, historyRevision, leaderboardRevision, isLoadingData, isLoadingAuth, authError, signUpSuccess, justUnlocked,
       signIn, signUp, signOut, continueAsGuest, clearAuthError, loadLogs, deleteHistory, refreshLeaderboard, saveWorkout, dismissUnlocked,
       currentStep, beginnerDone, isMastered, beginnerMetCount, isBeginnerPhase, currentProgression, progressionsFor,
     }}>

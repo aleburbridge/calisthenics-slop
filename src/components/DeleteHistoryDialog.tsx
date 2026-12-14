@@ -10,7 +10,7 @@ export function DeleteHistoryDialog({ all, onBack }: { all: boolean; onBack: () 
   const [confirming, setConfirming] = useState(all);
   const [deleting, setDeleting] = useState(false);
   const [feedback, setFeedback] = useState<{ message: string; failed: boolean } | null>(null);
-  const progression = app.progressions.find(item => item.id === progressionId);
+  const progression = app.progressionRecords.find(item => item.id === progressionId);
   const cancelRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
@@ -92,7 +92,7 @@ export function DeleteHistoryDialog({ all, onBack }: { all: boolean; onBack: () 
             >
               <option value="" disabled>Choose a progression</option>
               {SERIES_NAMES.map((name, index) => {
-                const progressions = app.progressionsFor(index + 1);
+                const progressions = app.progressionRecords.filter(item => item.series_id === index + 1);
                 if (!progressions.length) return null;
                 return (
                   <optgroup key={name} label={name}>

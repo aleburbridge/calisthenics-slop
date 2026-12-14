@@ -15,18 +15,18 @@ interface Rec {
 
 export function TodayWorkout() {
   const app = useApp();
-  const { progressions, historyRevision, currentProgression, isMastered } = app;
+  const { progressionRecords, historyRevision, currentProgression, isMastered } = app;
   const guestLogs = app.isGuest ? app.logs : null;
   const [rec, setRec] = useState<Rec | null>(null);
 
   useEffect(() => {
-    if (progressions.length === 0) return;
+    if (progressionRecords.length === 0) return;
     let active = true;
 
     async function load() {
       let lastSeriesId: number | undefined;
       if (guestLogs) {
-        const regularProgressions = new Map(progressions
+        const regularProgressions = new Map(progressionRecords
           .filter(progression => progression.series_id !== FIX_APT_SERIES_ID)
           .map(progression => [progression.id, progression.series_id]));
         const lastLog = guestLogs.find(log => regularProgressions.has(log.progression_id));
@@ -99,7 +99,7 @@ export function TodayWorkout() {
       if (active) setRec(next);
     });
     return () => { active = false; };
-  }, [progressions, guestLogs, historyRevision, currentProgression, isMastered]);
+  }, [progressionRecords, guestLogs, historyRevision, currentProgression, isMastered]);
 
   if (!rec) return null;
 

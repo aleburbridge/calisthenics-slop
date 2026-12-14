@@ -30,6 +30,11 @@ export function AboutPage() {
               <time dateTime="2026-12-13">December 13, 2026</time>. Moved the app to its own GitHub repository and
               deployment. The app still lives at stuffbyalex.net/calisthenics-slop.
             </li>
+            <li>
+              <time dateTime="2026-12-13">December 13, 2026</time>. Removed Shoulderstand Squats so the series starts
+              with Jackknife Squats. Replaced Uneven Squats with Half Wall-Supported One-Leg Squats at step 6 and
+              added Wall-Supported Full One-Leg Squats at step 7.
+            </li>
           </ul>
         </section>
         <button className="about-art" onClick={testConfetti} aria-label="Play confetti">

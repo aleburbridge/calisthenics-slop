@@ -28,16 +28,12 @@ UPDATE progressions SET beginner_sets=1, beginner_reps=5   WHERE series_id=1 AND
 UPDATE progressions SET beginner_sets=1, beginner_reps=5   WHERE series_id=1 AND step_number=10;
 
 -- ── Squats (series 2) ────────────────────────────────────────
-UPDATE progressions SET beginner_sets=1, beginner_reps=10  WHERE series_id=2 AND step_number=1;
-UPDATE progressions SET beginner_sets=1, beginner_reps=10  WHERE series_id=2 AND step_number=2;
-UPDATE progressions SET beginner_sets=1, beginner_reps=10  WHERE series_id=2 AND step_number=3;
-UPDATE progressions SET beginner_sets=1, beginner_reps=8   WHERE series_id=2 AND step_number=4;
-UPDATE progressions SET beginner_sets=1, beginner_reps=5   WHERE series_id=2 AND step_number=5;
-UPDATE progressions SET beginner_sets=1, beginner_reps=5   WHERE series_id=2 AND step_number=6;
-UPDATE progressions SET beginner_sets=1, beginner_reps=5   WHERE series_id=2 AND step_number=7;
-UPDATE progressions SET beginner_sets=1, beginner_reps=5   WHERE series_id=2 AND step_number=8;
-UPDATE progressions SET beginner_sets=1, beginner_reps=5   WHERE series_id=2 AND step_number=9;
-UPDATE progressions SET beginner_sets=1, beginner_reps=5   WHERE series_id=2 AND step_number=10;
+UPDATE progressions SET beginner_sets=1, beginner_reps=10 WHERE series_id=2
+  AND name IN ('Shoulderstand Squats', 'Jackknife Squats', 'Supported Squats');
+UPDATE progressions SET beginner_sets=1, beginner_reps=8 WHERE series_id=2 AND name='Half Squats';
+UPDATE progressions SET beginner_sets=1, beginner_reps=5 WHERE series_id=2
+  AND name IN ('Full Squats', 'Close Squats', 'Uneven Squats', 'Half Wall-Supported One-Leg Squats',
+               'Wall-Supported Full One-Leg Squats', 'Half One-Leg Squats', 'Assisted One-Leg Squats', 'One-Leg Squats');
 
 -- ── Pull-ups (series 3) ──────────────────────────────────────
 UPDATE progressions SET beginner_sets=1, beginner_reps=10  WHERE series_id=3 AND step_number=1;

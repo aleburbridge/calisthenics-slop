@@ -1,14 +1,15 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useApp } from '../AppContext';
-import { logDisplayString } from '../types';
+import { logDisplayString, SERIES_NAMES } from '../types';
 import type { WorkoutLog } from '../types';
 
 export function CalendarHistoryPage() {
   const { seriesId, progressionId } = useParams();
   const app = useApp();
 
-  const progression = app.progressions.find(p => p.id === progressionId);
+  const progression = app.progressionRecords.find(p => p.id === progressionId);
+  const retired = progression?.step_number === null;
   const [displayedMonth, setDisplayedMonth] = useState(() => {
     const now = new Date();
     return new Date(now.getFullYear(), now.getMonth(), 1);
@@ -64,8 +65,12 @@ export function CalendarHistoryPage() {
   return (
     <div className="page">
       <div className="page-inner">
-        <Link to={'/series/' + seriesId + '/progression/' + progressionId} className="breadcrumb">‹ {progression?.name ?? 'Exercise'}</Link>
-        <h1 className="page-title">Workout history</h1>
+        {retired ? (
+          <Link to={'/series/' + seriesId} className="breadcrumb">‹ {SERIES_NAMES[progression.series_id - 1]}</Link>
+        ) : (
+          <Link to={'/series/' + seriesId + '/progression/' + progressionId} className="breadcrumb">‹ {progression?.name ?? 'Exercise'}</Link>
+        )}
+        <h1 className="page-title">{retired ? progression.name + ' history' : 'Workout history'}</h1>
         <div className="card calendar">
           <div className="cal-nav">
             <button className="icon-btn" aria-label="Previous month" onClick={() => advanceMonth(-1)}>‹</button>

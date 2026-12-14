@@ -13,7 +13,19 @@ export function readGuestData(): GuestData {
   try {
     const data = JSON.parse(localStorage.getItem(storageKey) ?? 'null');
     if (typeof data?.active === 'boolean' && Array.isArray(data.logs) && Array.isArray(data.statuses)) {
-      return data;
+      const statuses: UserProgressionStatus[] = data.statuses;
+      return {
+        active: data.active,
+        logs: data.logs,
+        statuses: data.squatProgressionUpdated ? statuses : statuses.map(status => {
+          if (status.series_id !== 2 || status.current_step > 7) return status;
+          return {
+            ...status,
+            current_step: Math.max(1, status.current_step - 1),
+            beginner_done: status.current_step === 1 || status.current_step === 7 ? false : status.beginner_done,
+          };
+        }),
+      };
     }
   } catch {
     // Recover from unavailable storage or an unreadable record.
@@ -25,7 +37,7 @@ export function updateGuestData(update: (data: GuestData) => GuestData): Promise
   function write() {
     const data = update(readGuestData());
     try {
-      localStorage.setItem(storageKey, JSON.stringify(data));
+      localStorage.setItem(storageKey, JSON.stringify({ ...data, squatProgressionUpdated: true }));
     } catch {
       throw new Error('This browser couldn’t save your guest data. Check that site storage is available and try again.');
     }
