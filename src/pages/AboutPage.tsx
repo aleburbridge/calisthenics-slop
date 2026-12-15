@@ -27,6 +27,10 @@ export function AboutPage() {
           <h2 className="section-heading">Changelog</h2>
           <ul>
             <li>
+              <time dateTime="2026-12-14">December 14, 2026</time>. Only the six main exercise series count toward
+              workout streaks. For Alex workouts still appear in your history and weekly set total.
+            </li>
+            <li>
               <time dateTime="2026-12-13">December 13, 2026</time>. The leaderboard now matches the Training cards and
               shows how many beginner standards you’ve met across the six exercise series.
             </li>

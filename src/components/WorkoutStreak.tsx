@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useApp } from '../AppContext';
 import { supabase } from '../supabase';
+import { FIX_APT_SERIES_ID } from '../types';
 import { countWorkoutStreak, localDayNumber } from '../workoutStreak';
 
 function nextMidnight(date: Date): Date {
@@ -17,8 +18,9 @@ async function loadWorkoutStreak(userId: string, date: Date, signal: AbortSignal
 
   while (!signal.aborted) {
     const { data, error } = await supabase.from('workout_logs')
-      .select('logged_at')
+      .select('logged_at, progressions!inner(series_id)')
       .eq('user_id', userId)
+      .lt('progressions.series_id', FIX_APT_SERIES_ID)
       .lt('logged_at', before)
       .order('logged_at', { ascending: false })
       .limit(pageSize)
@@ -68,7 +70,7 @@ export function useLocalWorkoutDate(): Date {
 }
 
 export function useWorkoutStreak(): number | null | undefined {
-  const { user, isGuest, logs, historyRevision } = useApp();
+  const { user, isGuest, logs, historyRevision, progressionRecords } = useApp();
   const userId = user?.id;
   const guestLogs = isGuest ? logs : null;
   const date = useLocalWorkoutDate();
@@ -85,9 +87,15 @@ export function useWorkoutStreak(): number | null | undefined {
 
   const guestStreak = useMemo(() => {
     if (!guestLogs) return undefined;
-    const days = new Set(guestLogs.map(log => localDayNumber(new Date(log.logged_at))));
+    const mainExercises = new Set(progressionRecords
+      .filter(progression => progression.series_id < FIX_APT_SERIES_ID)
+      .map(progression => progression.id));
+    const days = new Set<number>();
+    for (const log of guestLogs) {
+      if (mainExercises.has(log.progression_id)) days.add(localDayNumber(new Date(log.logged_at)));
+    }
     return countWorkoutStreak(days, localDayNumber(date));
-  }, [guestLogs, date]);
+  }, [guestLogs, progressionRecords, date]);
 
   return isGuest ? guestStreak : cloud?.userId === userId ? cloud?.streak : undefined;
 }

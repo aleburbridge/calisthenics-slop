@@ -35,7 +35,8 @@ for a public client. Never commit the service-role key.
 Apply [the leaderboard username migration](./supabase/migration_leaderboard_usernames.sql)
 in the Supabase SQL editor to enable profile usernames and leaderboard entries.
 Then apply [the leaderboard streak migration](./supabase/migration_leaderboard_streaks.sql)
-to make current streaks available to the app.
+to make current streaks available to the app. Reapply it on existing databases
+to exclude For Alex workouts from leaderboard streaks.
 Apply [the leaderboard beginner standards migration](./supabase/migration_leaderboard_beginner_standards.sql)
 after the beginner gates and leaderboard migrations to score only beginner standards met.
 

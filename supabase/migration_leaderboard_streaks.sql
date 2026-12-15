@@ -26,12 +26,16 @@ AS $$
   JOIN public.profiles p ON lower(p.username) = lower(r.username)
   CROSS JOIN (SELECT (now() AT TIME ZONE viewer_timezone)::date AS today) AS calendar
   CROSS JOIN LATERAL (
-    WITH RECURSIVE active_days(day) AS (
-      SELECT max((w.logged_at AT TIME ZONE viewer_timezone)::date)
+    WITH RECURSIVE main_workouts AS NOT MATERIALIZED (
+      SELECT w.logged_at
       FROM public.workout_logs w
-      WHERE w.user_id = p.user_id
-        -- Broad UTC bounds use the log index. The local date comparison handles changes at midnight.
-        AND w.logged_at >= ((calendar.today - 2)::timestamp AT TIME ZONE 'UTC')
+      JOIN public.progressions exercise ON exercise.id = w.progression_id
+      WHERE w.user_id = p.user_id AND exercise.series_id BETWEEN 1 AND 6
+    ), active_days(day) AS (
+      SELECT max((w.logged_at AT TIME ZONE viewer_timezone)::date)
+      FROM main_workouts w
+      -- Broad UTC bounds use the log index. The local date comparison handles changes at midnight.
+      WHERE w.logged_at >= ((calendar.today - 2)::timestamp AT TIME ZONE 'UTC')
         AND w.logged_at < ((calendar.today + 2)::timestamp AT TIME ZONE 'UTC')
         AND (w.logged_at AT TIME ZONE viewer_timezone)::date BETWEEN calendar.today - 1 AND calendar.today
 
@@ -41,9 +45,8 @@ AS $$
       FROM active_days d
       WHERE EXISTS (
         SELECT 1
-        FROM public.workout_logs w
-        WHERE w.user_id = p.user_id
-          AND w.logged_at >= ((d.day - 2)::timestamp AT TIME ZONE 'UTC')
+        FROM main_workouts w
+        WHERE w.logged_at >= ((d.day - 2)::timestamp AT TIME ZONE 'UTC')
           AND w.logged_at < ((d.day + 1)::timestamp AT TIME ZONE 'UTC')
           AND (w.logged_at AT TIME ZONE viewer_timezone)::date = d.day - 1
       )
