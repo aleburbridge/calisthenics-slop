@@ -14,7 +14,6 @@ export function SeriesDetailPage() {
   const progressions = app.progressionsFor(seriesId);
   const retired = app.progressionRecords.filter(p => p.series_id === seriesId && p.step_number === null);
   const currentStep = app.currentStep(seriesId);
-  const beginnerDone = app.beginnerDone(seriesId);
   const isFixApt = seriesId === FIX_APT_SERIES_ID;
   const aptGoals = useFixAptGoals(isFixApt);
 
@@ -26,7 +25,7 @@ export function SeriesDetailPage() {
         {progressions.length > 0 ? (
           <div className="step-list">
             {progressions.map(p => (
-              <StepRow key={p.id} progression={p} currentStep={currentStep} beginnerDone={beginnerDone}
+              <StepRow key={p.id} progression={p} currentStep={currentStep} beginner={app.isBeginnerPhase(p)}
                 aptGoal={isFixApt ? aptGoals.goalFor(p) : null} loadingAptGoal={aptGoals.loading} />
             ))}
           </div>
@@ -48,22 +47,21 @@ export function SeriesDetailPage() {
   );
 }
 
-function StepRow({ progression, currentStep, beginnerDone, aptGoal, loadingAptGoal }: {
+function StepRow({ progression, currentStep, beginner, aptGoal, loadingAptGoal }: {
   progression: Progression;
   currentStep: number;
-  beginnerDone: boolean;
+  beginner: boolean;
   aptGoal: FixAptGoal | null;
   loadingAptGoal: boolean;
 }) {
   const { step_number: step, series_id: seriesId, name, id } = progression;
   const alternating = seriesId === FIX_APT_SERIES_ID;
-  const beginner = !alternating && step === Math.max(1, currentStep) && !beginnerDone;
-  const current = step === currentStep || beginner;
+  const current = step === Math.max(1, currentStep);
   const completed = !alternating && step < currentStep;
-  const locked = !alternating && step > Math.max(1, currentStep);
+  const ahead = !alternating && step > Math.max(1, currentStep);
 
   let status = null;
-  if (locked) status = 'Locked';
+  if (ahead) status = beginner ? 'Locked' : 'Unlocked';
   else if (completed) status = 'Completed';
   else if (current) status = alternating ? 'Today' : beginner ? 'Beginner' : 'Current';
 
@@ -74,11 +72,11 @@ function StepRow({ progression, currentStep, beginnerDone, aptGoal, loadingAptGo
         <h2>{name}</h2>
         {alternating ? (
           <p>{loadingAptGoal ? <Spinner label="Loading workout goal" /> : aptGoal ? 'Goal · ' + aptGoal.text : 'Goal unavailable'}</p>
-        ) : !locked && (
+        ) : (
           <p>{beginner ? beginnerGateDisplayString(progression) : gateDisplayString(progression)}</p>
         )}
       </div>
-      {status && <span className={'badge' + (current ? ' badge-primary' : '')}>{status}</span>}
+      {status && <span className={'badge' + (current || (ahead && !beginner) ? ' badge-primary' : '')}>{status}</span>}
       <span className="chevron" aria-hidden="true">›</span>
     </Link>
   );

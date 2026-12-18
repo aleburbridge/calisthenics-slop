@@ -141,8 +141,14 @@ export function Layout() {
         )}
 
         <main className="main-view">
+          {app.progressLoadFailed && pathname !== '/about' && (
+            <div className="card empty-state" role="alert">
+              <p>{app.isLoadingData ? 'Couldn’t load your progress.' : 'Couldn’t refresh your progress. Showing your last saved steps.'}</p>
+              <button className="btn btn-secondary" onClick={app.retryProgress}>Try again</button>
+            </div>
+          )}
           {app.isLoadingData && pathname !== '/about'
-            ? <LoadingScreen label="Loading exercises" />
+            ? !app.progressLoadFailed && <LoadingScreen label="Loading exercises" />
             : <Outlet />}
         </main>
       </div>

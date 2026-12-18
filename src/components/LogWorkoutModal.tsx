@@ -19,10 +19,10 @@ export function LogWorkoutModal({ progression, aptGoal, loadingAptGoal, onClose 
   const isFixApt = progression.series_id === FIX_APT_SERIES_ID;
   const inBeginner = app.isBeginnerPhase(progression);
   const step = app.currentStep(progression.series_id);
-  const isLocked = !isFixApt && (step === 0 ? progression.step_number > 1 : progression.step_number > step);
+  const ahead = !isFixApt && progression.step_number > Math.max(1, step);
 
-  const modeLabel = isLocked ? 'Practice log' : inBeginner ? 'Beginner unlock' : 'Log workout';
-  const saveLabel = isLocked ? 'Save practice log' : inBeginner ? 'Attempt unlock' : 'Save workout';
+  const modeLabel = inBeginner ? 'Beginner unlock' : 'Log workout';
+  const saveLabel = inBeginner ? 'Attempt unlock' : 'Save workout';
 
   // ── Recommendation ────────────────────────────────────────────────
   // Most recent log from a previous day (not today)
@@ -149,7 +149,7 @@ export function LogWorkoutModal({ progression, aptGoal, loadingAptGoal, onClose 
         margin: 16,
       }}>
         <div className="modal-exercise-name">{progression.name}</div>
-        <div style={{ fontSize: 'var(--fs-sm)', color: isLocked ? 'color-mix(in srgb, var(--ink) 60%, transparent)' : 'var(--primary)', marginTop: 4 }}>
+        <div style={{ fontSize: 'var(--fs-sm)', color: 'var(--primary)', marginTop: 4 }}>
           {isFixApt
             ? loadingAptGoal ? <Spinner label="Loading workout goal" /> : aptGoal ? 'Goal · ' + aptGoal.text : 'Goal unavailable'
             : inBeginner ? beginnerGateDisplayString(progression) : gateDisplayString(progression)}
@@ -201,7 +201,7 @@ export function LogWorkoutModal({ progression, aptGoal, loadingAptGoal, onClose 
             />
           </div>
 
-          {!isFixApt && !isLocked && targetSecs != null && (
+          {!isFixApt && targetSecs != null && (
             <div className="gate-hint">
               <div className="gate-hint-bar" style={{ background: secsMet ? 'var(--primary)' : 'color-mix(in srgb, var(--ink) 20%, transparent)' }} />
               <div>
@@ -246,7 +246,7 @@ export function LogWorkoutModal({ progression, aptGoal, loadingAptGoal, onClose 
             </div>
           )}
 
-          {!isFixApt && !isLocked && targetSets != null && targetReps != null && (
+          {!isFixApt && targetSets != null && targetReps != null && (
             <div className="gate-hint">
               <div className="gate-hint-bar" style={{ background: repsMet ? 'var(--primary)' : 'color-mix(in srgb, var(--ink) 20%, transparent)' }} />
               <div>
@@ -262,9 +262,11 @@ export function LogWorkoutModal({ progression, aptGoal, loadingAptGoal, onClose 
         </div>
       )}
 
-      {isLocked && (
+      {ahead && (
         <div style={{ display: 'flex', gap: 6, alignItems: 'flex-start', padding: '12px 16px 0', color: 'color-mix(in srgb, var(--ink) 55%, transparent)', fontSize: 'var(--fs-sm)' }}>
-          <span>Complete your current step to unlock this exercise.</span>
+          <span>{inBeginner
+            ? 'Meet the beginner standard to unlock this exercise without changing your current step.'
+            : 'This exercise is unlocked. To advance through the series, complete your current step.'}</span>
         </div>
       )}
 

@@ -1,5 +1,19 @@
 BEGIN;
 
+-- Each active beginner standard requires one hold or one set. Include earlier
+-- practice logs and use the caller's row policies for direct app reads.
+CREATE OR REPLACE VIEW public.logged_beginner_standards
+WITH (security_invoker = true) AS
+SELECT DISTINCT w.user_id, p.series_id, p.id AS progression_id
+FROM public.workout_logs w
+JOIN public.progressions p ON p.id = w.progression_id
+WHERE p.series_id BETWEEN 1 AND 6 AND p.step_number IS NOT NULL
+  AND (w.seconds_completed >= p.beginner_seconds
+       OR (p.beginner_sets = 1 AND w.reps_completed >= p.beginner_reps));
+
+REVOKE ALL ON public.logged_beginner_standards FROM PUBLIC, anon, authenticated;
+GRANT SELECT ON public.logged_beginner_standards TO authenticated;
+
 CREATE OR REPLACE FUNCTION public.get_leaderboard_by_username()
 RETURNS TABLE (
   username        text,
@@ -18,12 +32,19 @@ STABLE
 SECURITY DEFINER
 SET search_path = ''
 AS $$
-  WITH series_scores AS (
-    SELECT user_id, series_id,
-           -- Match beginnerMetCount in AppContext.tsx.
-           LEAST(10, GREATEST(0, current_step - CASE WHEN beginner_done THEN 0 ELSE 1 END)) AS score
-    FROM public.user_progression_status
-    WHERE series_id BETWEEN 1 AND 6
+  WITH earned AS (
+    SELECT user_id, series_id, progression_id FROM public.logged_beginner_standards
+    UNION
+    -- Keep previously earned credit even if the original logs are unavailable.
+    SELECT s.user_id, p.series_id, p.id
+    FROM public.user_progression_status s
+    JOIN public.progressions p ON p.series_id = s.series_id
+    WHERE p.series_id BETWEEN 1 AND 6
+      AND (p.step_number < s.current_step OR (p.step_number = s.current_step AND s.beginner_done))
+  ), series_scores AS (
+    SELECT user_id, series_id, count(*)::int AS score
+    FROM earned
+    GROUP BY user_id, series_id
   )
   SELECT
     p.username,

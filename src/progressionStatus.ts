@@ -1,5 +1,5 @@
-import { FIX_APT_SERIES_ID, isToday } from './types';
-import type { Progression, UserProgressionStatus, WorkoutLog } from './types';
+import { FIX_APT_SERIES_ID, isToday } from './types.ts';
+import type { Progression, UserProgressionStatus, WorkoutLog } from './types.ts';
 
 type Progress = Pick<UserProgressionStatus, 'current_step' | 'beginner_done'>;
 
@@ -7,6 +7,38 @@ function meetsGate(logs: WorkoutLog[], sets: number | null, reps: number | null,
   if (seconds != null) return logs.some(log => (log.seconds_completed ?? 0) >= seconds);
   if (sets != null && reps != null) return logs.filter(log => (log.reps_completed ?? 0) >= reps).length >= sets;
   return false;
+}
+
+// All current beginner standards require a single hold or set.
+// Keep this in sync with the logged_beginner_standards view.
+export function meetsBeginnerStandard(p: Progression, log: WorkoutLog) {
+  return p.series_id !== FIX_APT_SERIES_ID && log.progression_id === p.id &&
+    meetsGate([log], p.beginner_sets, p.beginner_reps, p.beginner_seconds);
+}
+
+export function loggedBeginnerStandards(progressions: Progression[], logs: WorkoutLog[]) {
+  const byId = new Map(progressions.map(p => [p.id, p]));
+  const logged = new Set<string>();
+  for (const log of logs) {
+    const p = byId.get(log.progression_id);
+    if (p && meetsBeginnerStandard(p, log)) logged.add(p.id);
+  }
+  return logged;
+}
+
+export function beginnerUnlocks(
+  progressions: Progression[],
+  statuses: UserProgressionStatus[],
+  loggedIds: Iterable<string>,
+) {
+  const earned = new Set(loggedIds);
+  for (const p of progressions) {
+    if (p.series_id === FIX_APT_SERIES_ID) continue;
+    const status = statuses.find(s => s.series_id === p.series_id);
+    if (status && (p.step_number < status.current_step ||
+      (p.step_number === status.current_step && status.beginner_done))) earned.add(p.id);
+  }
+  return earned;
 }
 
 export function progressAfterWorkout(

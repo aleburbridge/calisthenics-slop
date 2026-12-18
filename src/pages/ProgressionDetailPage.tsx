@@ -34,6 +34,7 @@ export function ProgressionDetailPage() {
   }
 
   const inBeginner = app.isBeginnerPhase(progression);
+  const ahead = !isFixApt && progression.step_number > Math.max(1, app.currentStep(progression.series_id));
   const aptGoal = isFixApt ? aptGoals.goalFor(progression) : null;
   const recentLogs = app.logs.filter(log => log.progression_id === progression.id).slice(0, 5);
 
@@ -46,6 +47,7 @@ export function ProgressionDetailPage() {
             <div className="detail-labels">
               <span className="badge">Step {progression.step_number}</span>
               {inBeginner && <span className="badge badge-primary">Beginner unlock</span>}
+              {ahead && !inBeginner && <span className="badge badge-primary">Unlocked</span>}
             </div>
           )}
           <h1 className="page-title">{progression.name}</h1>
@@ -79,7 +81,9 @@ export function ProgressionDetailPage() {
                     : 'Aim for 1 more rep than your last set.'}</p>
                 </>
               ) : <p>{inBeginner ? beginnerGateDisplayString(progression) : gateDisplayString(progression)}</p>}
-              {inBeginner && <p className="subtle">To advance after unlocking, meet the next goal. {gateDisplayString(progression)}</p>}
+              {ahead ? (
+                <p className="subtle">Your current step stays the same when you log this exercise.</p>
+              ) : inBeginner && <p className="subtle">To advance after unlocking, meet the next goal. {gateDisplayString(progression)}</p>}
             </section>
           </div>
         </div>

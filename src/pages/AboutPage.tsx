@@ -27,6 +27,10 @@ export function AboutPage() {
           <h2 className="section-heading">Changelog</h2>
           <ul>
             <li>
+              <time dateTime="2026-12-18">December 18, 2026</time>. Progress refreshes when you return to the app.
+              If it can’t load, you can retry without seeing earned steps marked as locked.
+            </li>
+            <li>
               <time dateTime="2026-12-14">December 14, 2026</time>. Only the six main exercise series count toward
               workout streaks. For Alex workouts still appear in your history and weekly set total.
             </li>
@@ -64,6 +68,10 @@ export function AboutPage() {
         <section className="card detail-card">
           <h2 className="section-heading">Program changes</h2>
           <ul>
+            <li>
+              <time dateTime="2026-12-18">December 18, 2026</time>. Meeting a beginner standard out of order unlocks
+              just that exercise and adds one point. Past practice logs count too. Your current step stays the same.
+            </li>
             <li>
               <time dateTime="2026-12-14">December 14, 2026</time>. The new goal for Dead Bugs is 1 more rep than your last set.
               Posterior Tilt Plank adds 5 seconds to your last hold.
