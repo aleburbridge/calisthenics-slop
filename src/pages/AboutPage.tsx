@@ -27,6 +27,10 @@ export function AboutPage() {
           <h2 className="section-heading">Changelog</h2>
           <ul>
             <li>
+              <time dateTime="2026-12-18">December 18, 2026</time>. Unlocked and completed steps now share the
+              current step’s blue highlight.
+            </li>
+            <li>
               <time dateTime="2026-12-18">December 18, 2026</time>. Progress refreshes when you return to the app.
               If it can’t load, you can retry without seeing earned steps marked as locked.
             </li>

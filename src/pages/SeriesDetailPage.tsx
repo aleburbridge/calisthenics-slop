@@ -59,6 +59,7 @@ function StepRow({ progression, currentStep, beginner, aptGoal, loadingAptGoal }
   const current = step === Math.max(1, currentStep);
   const completed = !alternating && step < currentStep;
   const ahead = !alternating && step > Math.max(1, currentStep);
+  const highlighted = current || completed || (ahead && !beginner);
 
   let status = null;
   if (ahead) status = beginner ? 'Locked' : 'Unlocked';
@@ -66,7 +67,8 @@ function StepRow({ progression, currentStep, beginner, aptGoal, loadingAptGoal }
   else if (current) status = alternating ? 'Today' : beginner ? 'Beginner' : 'Current';
 
   return (
-    <Link to={'progression/' + id} className={'step-row' + (current ? ' current' : '')}>
+    <Link to={'progression/' + id} className={'step-row' + (highlighted ? ' highlighted' : '')}
+      aria-current={current ? 'step' : undefined}>
       <span className="step-number">{String(step).padStart(2, '0')}</span>
       <div className="step-info">
         <h2>{name}</h2>
@@ -76,7 +78,7 @@ function StepRow({ progression, currentStep, beginner, aptGoal, loadingAptGoal }
           <p>{beginner ? beginnerGateDisplayString(progression) : gateDisplayString(progression)}</p>
         )}
       </div>
-      {status && <span className={'badge' + (current || (ahead && !beginner) ? ' badge-primary' : '')}>{status}</span>}
+      {status && <span className={'badge' + (highlighted ? ' badge-primary' : '')}>{status}</span>}
       <span className="chevron" aria-hidden="true">›</span>
     </Link>
   );
