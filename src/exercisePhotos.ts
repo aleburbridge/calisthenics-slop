@@ -246,35 +246,33 @@ const exerciseCaptions: Partial<Record<string, string[]>> = {
     'Lower until your head just touches the floor. Press back up, using a small upward leg kick if needed. Switch arms between sets.',
   ],
 
-  fixapt_01: [
-    'Lie on your back and reach both arms up. Stack your knees over your hips with your shins parallel to the floor.',
-    'Keep your lower back against the mat. Slowly extend one arm overhead and the opposite leg just above the floor. Return and alternate sides.',
+  squat_wall_half: [
+    'Stand beside a wall with one palm resting on it. Balance on one foot and extend your other leg forward.',
+    'Bend your standing knee and lower halfway, keeping your lifted foot off the floor. The chair shows the target depth. Stand up and switch legs between sets.',
   ],
-  fixapt_02: [
-    'Start on your knees and forearms. Place your elbows under your shoulders and tuck your toes under.',
-    'Lift your knees and straighten your legs. Squeeze your glutes and tuck your tailbone to flatten your lower back. Hold this tilt as you breathe.',
+  squat_wall_full: [
+    'Stand beside a wall and use one palm for balance. Extend your free leg forward and lower until your thigh meets your calf. Reach your other arm forward, then press through your planted foot to stand. Switch legs between sets.',
+  ],
+  dead_bug: [
+    'Lie on your back with both arms reaching up. Bend your hips and knees to 90 degrees and press your lower back into the mat.',
+    'Slowly reach one arm overhead and extend the opposite leg. Stop just above the floor, keeping your other arm up and knee bent.',
+    'Return to the starting position, then reach with the other arm and leg. Alternate sides without lifting your lower back.',
+  ],
+  posterior_tilt_plank: [
+    'Aim for the position on the right. Rest on your forearms and toes with your elbows under your shoulders. Squeeze your glutes and tuck your tailbone to flatten the arch shown on the left. Hold that tilt as you breathe.',
   ],
 };
 
-// Both wall squats have an empty image_asset_name in the guest and cloud programs.
-const wallSquatStart = {
-  file: 'squat_wall-start.jpg',
-  caption: 'Stand beside a wall with one palm against it for balance. Lift the leg nearest the wall and reach your other arm forward.',
+// The two wall squats have no asset key in either the guest or cloud program.
+const customPhotoSets: Partial<Record<string, string>> = {
+  'Half Wall-Supported One-Leg Squats': 'squat_wall_half',
+  'Wall-Supported Full One-Leg Squats': 'squat_wall_full',
+  'Dead Bugs': 'dead_bug',
+  'Posterior Tilt Plank': 'posterior_tilt_plank',
 };
 
-export function exercisePhotos({ name, image_asset_name: asset }: Pick<Progression, 'name' | 'image_asset_name'>) {
-  if (name === 'Half Wall-Supported One-Leg Squats') {
-    return [wallSquatStart, {
-      file: 'squat_wall-half.jpg',
-      caption: 'Keep your heel down and your free leg straight. Lower halfway until your standing knee bends about 90 degrees, then stand up. Switch legs between sets.',
-    }];
-  }
-  if (name === 'Wall-Supported Full One-Leg Squats') {
-    return [wallSquatStart, {
-      file: 'squat_wall-full.jpg',
-      caption: 'Keep your heel down and your free leg extended. Lower until your thigh meets your calf, then press through your foot to stand. Switch legs between sets.',
-    }];
-  }
+export function exercisePhotos({ name, image_asset_name }: Pick<Progression, 'name' | 'image_asset_name'>) {
+  const asset = customPhotoSets[name] ?? image_asset_name;
   if (!asset) return;
   return exerciseCaptions[asset]?.map((caption, index) => ({
     caption,

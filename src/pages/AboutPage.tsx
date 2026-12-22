@@ -23,11 +23,20 @@ export function AboutPage() {
         <div className="card detail-card">
           <p>Track workouts and advance through bodyweight exercise progressions based on Paul Wade’s <cite>Convict Conditioning</cite>.</p>
           <p>Most exercise photos come from <cite>Convict Conditioning</cite> (Dragon Door Publications).
-            The wall-supported squats, Dead Bugs and Posterior Tilt Plank use AI-generated images.</p>
+            Other photos come from{' '}
+            <a className="text-link" href="https://tarzanweb.jp/post-202319">Tarzan</a> (half squat),{' '}
+            <a className="text-link" href="https://shrewdies.com/blog/gregoriovd/como-hacer-tu-primer-pistol-squat-how-to-achieve-our-first-pistol-squat-esp-eng">@gregoriovd</a> (full squat),{' '}
+            <a className="text-link" href="https://westendphysio.com/weekly-exercises/core-strength-dead-bug/">West End Physiotherapy</a> (Dead Bugs) and{' '}
+            <a className="text-link" href="https://www.theptdc.com/articles/5-steps-dealing-anterior-pelvic-tilt">The PTDC</a> (Posterior Tilt Plank).
+          </p>
         </div>
         <section className="card detail-card">
           <h2 className="section-heading">Changelog</h2>
           <ul>
+            <li>
+              <time dateTime="2026-12-22">December 22, 2026</time>. Replaced the generated images for both
+              wall-supported squats, Dead Bugs and Posterior Tilt Plank with unedited photos and updated their captions.
+            </li>
             <li>
               <time dateTime="2026-12-22">December 22, 2026</time>. All exercises now show images and matching
               instructions directly on the page, including both wall-supported squats, Dead Bugs and Posterior Tilt Plank.

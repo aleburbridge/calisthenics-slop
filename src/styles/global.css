@@ -428,6 +428,7 @@ img { max-width: 100%; }
     align-items: center;
     gap: 12px;
   }
+  .exercise-photos figure:only-child,
   .exercise-photos figure:has(img[hidden]) { grid-template-columns: 1fr; }
 }
 .detail-action { max-width: 260px; }
