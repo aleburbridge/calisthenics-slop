@@ -33,7 +33,7 @@ interface AppActions {
   signOut: () => Promise<void>;
   continueAsGuest: () => Promise<void>;
   clearAuthError: () => void;
-  loadLogs: (progressionId: string) => Promise<void>;
+  loadLogs: (progressionId: string, month?: Date) => Promise<void>;
   deleteHistory: (scope: HistoryScope) => Promise<void>;
   refreshLeaderboard: () => void;
   saveWorkout: (progression: Progression, sets: number | null, reps: number | null, seconds: number | null, notes: string | null) => Promise<void>;
@@ -165,7 +165,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     };
   }, [userId, retry]);
 
-  const loadLogs = useCallback(async (progressionId: string) => {
+  const loadLogs = useCallback(async (progressionId: string, month?: Date) => {
     if (!userId) return;
     const request = { userId, progressionId };
     latestLogRequest.current = request;
@@ -174,16 +174,22 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     setCloudLogs([]);
     const logs = await loadSessionLogs(async (offset, size) => {
       if (cloudUserIdRef.current !== userId || latestLogRequest.current !== request) return null;
-      const { data } = await supabase
+      const query = supabase
         .from('workout_logs')
         .select('*')
         .eq('user_id', u.id)
-        .eq('progression_id', progressionId)
+        .eq('progression_id', progressionId);
+      if (month) {
+        const start = new Date(month.getFullYear(), month.getMonth(), 1);
+        const end = new Date(month.getFullYear(), month.getMonth() + 1, 1);
+        query.gte('logged_at', start.toISOString()).lt('logged_at', end.toISOString());
+      }
+      const { data } = await query
         .order('logged_at', { ascending: false })
         .order('id', { ascending: false })
         .range(offset, offset + size - 1);
       return data;
-    });
+    }, month ? 'month' : 'recent');
     if (cloudUserIdRef.current === userId && latestLogRequest.current === request) setCloudLogs(logs);
   }, [userId]);
 

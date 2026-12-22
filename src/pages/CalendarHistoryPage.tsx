@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useApp } from '../AppContext';
-import { logDisplayString, SERIES_NAMES } from '../types';
-import type { WorkoutLog } from '../types';
+import { SessionCard } from '../components/SessionCard';
+import { summarizeSets } from '../recentSessions';
+import { SERIES_NAMES, type WorkoutLog } from '../types';
 
 export function CalendarHistoryPage() {
   const { seriesId, progressionId } = useParams();
@@ -19,8 +20,8 @@ export function CalendarHistoryPage() {
   const knownProgressionId = progression?.id;
   const { loadLogs } = app;
   useEffect(() => {
-    if (knownProgressionId) void loadLogs(knownProgressionId);
-  }, [knownProgressionId, loadLogs]);
+    if (knownProgressionId) void loadLogs(knownProgressionId, displayedMonth);
+  }, [knownProgressionId, displayedMonth, loadLogs]);
 
   // Build a map: "YYYY-MM-DD" -> WorkoutLog[]
   const logsByDay: Record<string, WorkoutLog[]> = {};
@@ -90,7 +91,7 @@ export function CalendarHistoryPage() {
             {cells.map((day, i) => {
               if (day === null) return <div key={i} aria-hidden="true" />;
               const key = dayKey(day);
-              const count = logsByDay[key]?.length ?? 0;
+              const count = logsByDay[key]?.reduce((total, log) => total + (log.sets_completed ?? 1), 0) ?? 0;
               const isSelected = selectedDate === key;
               const isToday = key === todayKey;
               const dateName = new Date(year, month, day).toLocaleDateString('en-US', { month: 'long', day: 'numeric' });
@@ -117,14 +118,7 @@ export function CalendarHistoryPage() {
             <h2 className="section-heading">
               {new Date(selectedDate + 'T12:00:00').toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}
             </h2>
-            <div className="log-list">
-              {selectedLogs.map(log => (
-                <div key={log.id} className="log-row">
-                  <span className="log-row-val">{logDisplayString(log)}</span>
-                  {log.notes && <span className="log-row-note">{log.notes}</span>}
-                </div>
-              ))}
-            </div>
+            <SessionCard sets={summarizeSets(selectedLogs)} />
           </section>
         )}
       </div>

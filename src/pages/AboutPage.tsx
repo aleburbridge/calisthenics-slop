@@ -27,8 +27,8 @@ export function AboutPage() {
           <h2 className="section-heading">Changelog</h2>
           <ul>
             <li>
-              <time dateTime="2026-12-22">December 22, 2026</time>. Recent sessions now groups sets by day and
-              shows a separate line for each rep count or hold duration. Exercise descriptions and goals appear
+              <time dateTime="2026-12-22">December 22, 2026</time>. Recent sessions and the workout history calendar
+              now group each day’s sets by rep count or hold duration. Exercise descriptions and goals appear
               directly on the page.
             </li>
             <li>

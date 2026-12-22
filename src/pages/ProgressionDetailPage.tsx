@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, Navigate, useParams } from 'react-router-dom';
 import { useApp } from '../AppContext';
 import { LogWorkoutModal } from '../components/LogWorkoutModal';
+import { SessionCard } from '../components/SessionCard';
 import { Spinner } from '../components/Spinner';
 import { useFixAptGoals } from '../fixAptGoals';
 import { recentSessions } from '../recentSessions';
@@ -97,19 +98,7 @@ export function ProgressionDetailPage() {
           {sessions.length > 0 && (
             <div className="log-list">
               {sessions.map(({ date, sets }) => (
-                <div key={date.toDateString()} className="log-row">
-                  <span className="log-row-date">
-                    {date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
-                  </span>
-                  <div className="session-sets">
-                    {sets.map(({ value, notes }) => (
-                      <div key={value} className="session-set">
-                        <span className="log-row-val">{value}</span>
-                        {notes && <span className="log-row-note">{notes}</span>}
-                      </div>
-                    ))}
-                  </div>
-                </div>
+                <SessionCard key={date.toDateString()} date={date} sets={sets} />
               ))}
             </div>
           )}

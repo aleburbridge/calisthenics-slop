@@ -80,13 +80,6 @@ export function setDisplayString(log: WorkoutLog): string {
   return log.reps_completed != null ? `${log.reps_completed} reps` : '—';
 }
 
-export function logDisplayString(log: WorkoutLog): string {
-  const value = setDisplayString(log);
-  return log.seconds_completed == null && log.reps_completed != null && (log.sets_completed ?? 0) > 1
-    ? `${log.sets_completed} × ${value}`
-    : value;
-}
-
 // Returns the recommended reps/seconds for the next session: last value +30%, capped at the gate.
 export function calcRecommended(lastValue: number, gateValue: number): number {
   return Math.min(Math.ceil(lastValue * 1.3), gateValue);

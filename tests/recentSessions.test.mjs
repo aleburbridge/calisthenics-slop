@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { loadSessionLogs, recentSessions } from '../src/recentSessions.ts';
+import { loadSessionLogs, recentSessions, summarizeSets } from '../src/recentSessions.ts';
 
 function set(day, reps, overrides = {}) {
   return {
@@ -60,4 +60,12 @@ test('cloud loads continue across a split day and stop once five days are comple
   });
   assert.deepEqual(offsets, [0, 50]);
   assert.equal(recentSessions(loaded, 'push-ups')[4].sets[0].value, '11 × 10 reps');
+});
+
+test('calendar history includes older days and combines sets spanning two pages', async () => {
+  const logs = Array.from({ length: 63 }, (_, index) => set(20 - Math.floor(index / 7), 10));
+  const loaded = await loadSessionLogs(async (offset, size) => logs.slice(offset, offset + size), 'month');
+  assert.deepEqual(loaded, logs);
+  const selected = loaded.filter(log => new Date(log.logged_at).getDate() === 13);
+  assert.deepEqual(summarizeSets(selected), [{ value: '7 × 10 reps', notes: '' }]);
 });
