@@ -399,12 +399,51 @@ img { max-width: 100%; }
 .detail-card { padding: 16px; }
 .detail-card, .exercise-instructions section { display: grid; gap: 4px; }
 .detail-card .section-heading, .exercise-instructions .section-heading { margin: 0; }
-.exercise-content, .exercise-instructions { display: grid; align-content: start; gap: 18px; }
-.exercise-image { display: grid; min-width: 0; place-items: center; overflow: hidden; background: var(--bg); }
-.exercise-image:has(img[hidden]) { display: none; }
-.prog-image { max-height: 300px; object-fit: contain; }
-@media (min-width: 561px) {
-  .exercise-content:has(.prog-image:not([hidden])) { grid-template-columns: minmax(160px, 1fr) minmax(0, 1.55fr); }
+.exercise-instructions { display: grid; gap: 18px; }
+.exercise-photos {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 8px 16px;
+  margin-top: 6px;
+}
+.exercise-photos figure {
+  display: grid;
+  grid-row: span 2;
+  grid-template-rows: subgrid;
+  margin: 0;
+}
+.exercise-photo {
+  position: relative;
+  place-self: center;
+  padding: 0;
+  cursor: zoom-in;
+  border-radius: var(--radius);
+}
+.exercise-photo:has(img[hidden]) { display: none; }
+.exercise-photo img:not([hidden]) { display: block; max-height: 280px; border-radius: inherit; }
+.exercise-photo svg {
+  position: absolute;
+  right: 6px;
+  bottom: 6px;
+  padding: 4px;
+  border-radius: 6px;
+  background: #0009;
+}
+.exercise-photos .modal-sheet { width: min(100%, 584px); padding-inline: 16px; }
+.photo-preview:not([hidden]) { display: block; max-height: 52dvh; margin: 16px auto; }
+#photo-caption { margin-top: 16px; }
+.photo-navigation { display: flex; gap: 12px; align-items: center; margin-top: 16px; white-space: nowrap; }
+@media (max-width: 560px) {
+  .exercise-photos { grid-auto-flow: row; gap: 16px; }
+  .exercise-photos figure {
+    grid-row: auto;
+    grid-template-rows: auto;
+    grid-template-columns: 45% 1fr;
+    align-items: center;
+    gap: 12px;
+  }
+  .exercise-photos figure:has(img[hidden]) { grid-template-columns: 1fr; }
 }
 .detail-action { max-width: 260px; }
 .about-art { justify-self: start; padding: 0; border-radius: var(--radius); }

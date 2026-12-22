@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, Navigate, useParams } from 'react-router-dom';
 import { useApp } from '../AppContext';
+import { ExerciseDescription } from '../components/ExerciseDescription';
 import { LogWorkoutModal } from '../components/LogWorkoutModal';
 import { SessionCard } from '../components/SessionCard';
 import { Spinner } from '../components/Spinner';
@@ -55,39 +56,26 @@ export function ProgressionDetailPage() {
           <h1 className="page-title">{progression.name}</h1>
         </div>
 
-        <div className="exercise-content">
-          {progression.image_asset_name && (
-            <div className="card exercise-image">
-              <img
-                key={progression.image_asset_name}
-                src={import.meta.env.BASE_URL + 'images/exercises/' + progression.image_asset_name + '.png'}
-                alt={progression.name}
-                className="prog-image"
-                onError={e => { e.currentTarget.hidden = true; }}
-              />
-            </div>
-          )}
-          <div className="exercise-instructions">
-            <section>
-              <h2 className="section-heading">Description</h2>
-              <p>{progression.description}</p>
-            </section>
+        <div className="exercise-instructions">
+          <section>
+            <h2 className="section-heading">Description</h2>
+            <ExerciseDescription key={progression.id} progression={progression} />
+          </section>
 
-            <section>
-              <h2 className="section-heading">{inBeginner ? 'Beginner standard' : 'Progression goal'}</h2>
-              {isFixApt ? (
-                <>
-                  <p>{aptGoals.loading ? <Spinner label="Loading workout goal" /> : aptGoal?.text ?? 'Goal unavailable'}</p>
-                  <p className="subtle">{isTimedHold(progression)
-                    ? 'Aim for 5 seconds longer than your last hold.'
-                    : 'Aim for 1 more rep than your last set.'}</p>
-                </>
-              ) : <p>{inBeginner ? beginnerGateDisplayString(progression) : gateDisplayString(progression)}</p>}
-              {ahead ? (
-                <p className="subtle">Your current step stays the same when you log this exercise.</p>
-              ) : inBeginner && <p className="subtle">To advance after unlocking, meet the next goal. {gateDisplayString(progression)}</p>}
-            </section>
-          </div>
+          <section>
+            <h2 className="section-heading">{inBeginner ? 'Beginner standard' : 'Progression goal'}</h2>
+            {isFixApt ? (
+              <>
+                <p>{aptGoals.loading ? <Spinner label="Loading workout goal" /> : aptGoal?.text ?? 'Goal unavailable'}</p>
+                <p className="subtle">{isTimedHold(progression)
+                  ? 'Aim for 5 seconds longer than your last hold.'
+                  : 'Aim for 1 more rep than your last set.'}</p>
+              </>
+            ) : <p>{inBeginner ? beginnerGateDisplayString(progression) : gateDisplayString(progression)}</p>}
+            {ahead ? (
+              <p className="subtle">Your current step stays the same when you log this exercise.</p>
+            ) : inBeginner && <p className="subtle">To advance after unlocking, meet the next goal. {gateDisplayString(progression)}</p>}
+          </section>
         </div>
 
         <section>
