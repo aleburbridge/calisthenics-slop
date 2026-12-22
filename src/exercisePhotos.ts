@@ -1,3 +1,5 @@
+import type { Progression } from './types';
+
 // Keys follow the original photo sets. The squat program has since changed step numbers.
 const exerciseCaptions: Partial<Record<string, string[]>> = {
   pushup_01: [
@@ -243,9 +245,36 @@ const exerciseCaptions: Partial<Record<string, string[]>> = {
     'Balance on one hand with a slight arch in your back and both heels against the wall. Extend your free arm to the side.',
     'Lower until your head just touches the floor. Press back up, using a small upward leg kick if needed. Switch arms between sets.',
   ],
+
+  fixapt_01: [
+    'Lie on your back and reach both arms up. Stack your knees over your hips with your shins parallel to the floor.',
+    'Keep your lower back against the mat. Slowly extend one arm overhead and the opposite leg just above the floor. Return and alternate sides.',
+  ],
+  fixapt_02: [
+    'Start on your knees and forearms. Place your elbows under your shoulders and tuck your toes under.',
+    'Lift your knees and straighten your legs. Squeeze your glutes and tuck your tailbone to flatten your lower back. Hold this tilt as you breathe.',
+  ],
 };
 
-export function exercisePhotos(asset: string | null) {
+// Both wall squats have an empty image_asset_name in the guest and cloud programs.
+const wallSquatStart = {
+  file: 'squat_wall-start.jpg',
+  caption: 'Stand beside a wall with one palm against it for balance. Lift the leg nearest the wall and reach your other arm forward.',
+};
+
+export function exercisePhotos({ name, image_asset_name: asset }: Pick<Progression, 'name' | 'image_asset_name'>) {
+  if (name === 'Half Wall-Supported One-Leg Squats') {
+    return [wallSquatStart, {
+      file: 'squat_wall-half.jpg',
+      caption: 'Keep your heel down and your free leg straight. Lower halfway until your standing knee bends about 90 degrees, then stand up. Switch legs between sets.',
+    }];
+  }
+  if (name === 'Wall-Supported Full One-Leg Squats') {
+    return [wallSquatStart, {
+      file: 'squat_wall-full.jpg',
+      caption: 'Keep your heel down and your free leg extended. Lower until your thigh meets your calf, then press through your foot to stand. Switch legs between sets.',
+    }];
+  }
   if (!asset) return;
   return exerciseCaptions[asset]?.map((caption, index) => ({
     caption,

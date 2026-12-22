@@ -22,14 +22,15 @@ export function AboutPage() {
         <h1 className="page-title">About Calisthenics Slop</h1>
         <div className="card detail-card">
           <p>Track workouts and advance through bodyweight exercise progressions based on Paul Wade’s <cite>Convict Conditioning</cite>.</p>
-          <p>Exercise photos from <cite>Convict Conditioning</cite> by Paul Wade, published by Dragon Door Publications.</p>
+          <p>Most exercise photos come from <cite>Convict Conditioning</cite> (Dragon Door Publications).
+            The wall-supported squats, Dead Bugs and Posterior Tilt Plank use AI-generated images.</p>
         </div>
         <section className="card detail-card">
           <h2 className="section-heading">Changelog</h2>
           <ul>
             <li>
-              <time dateTime="2026-12-22">December 22, 2026</time>. Each exercise photo now has a matching
-              description. Tap a photo to enlarge it and move through the sequence.
+              <time dateTime="2026-12-22">December 22, 2026</time>. All exercises now show images and matching
+              instructions directly on the page, including both wall-supported squats, Dead Bugs and Posterior Tilt Plank.
             </li>
             <li>
               <time dateTime="2026-12-22">December 22, 2026</time>. Recent sessions and the workout history calendar

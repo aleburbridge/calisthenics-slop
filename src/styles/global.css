@@ -413,27 +413,12 @@ img { max-width: 100%; }
   grid-template-rows: subgrid;
   margin: 0;
 }
-.exercise-photo {
-  position: relative;
+.exercise-photos img:not([hidden]) {
+  display: block;
   place-self: center;
-  padding: 0;
-  cursor: zoom-in;
+  max-height: 280px;
   border-radius: var(--radius);
 }
-.exercise-photo:has(img[hidden]) { display: none; }
-.exercise-photo img:not([hidden]) { display: block; max-height: 280px; border-radius: inherit; }
-.exercise-photo svg {
-  position: absolute;
-  right: 6px;
-  bottom: 6px;
-  padding: 4px;
-  border-radius: 6px;
-  background: #0009;
-}
-.exercise-photos .modal-sheet { width: min(100%, 584px); padding-inline: 16px; }
-.photo-preview:not([hidden]) { display: block; max-height: 52dvh; margin: 16px auto; }
-#photo-caption { margin-top: 16px; }
-.photo-navigation { display: flex; gap: 12px; align-items: center; margin-top: 16px; white-space: nowrap; }
 @media (max-width: 560px) {
   .exercise-photos { grid-auto-flow: row; gap: 16px; }
   .exercise-photos figure {
