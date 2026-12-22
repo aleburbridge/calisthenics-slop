@@ -1,0 +1,63 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { loadSessionLogs, recentSessions } from '../src/recentSessions.ts';
+
+function set(day, reps, overrides = {}) {
+  return {
+    progression_id: 'push-ups',
+    logged_at: new Date(2026, 11, day, 12).toISOString(),
+    reps_completed: reps,
+    sets_completed: 1,
+    ...overrides,
+  };
+}
+
+test('same-day sets combine by rep count and keep notes with the matching line', () => {
+  const logs = [
+    set(20, 10, { notes: 'last' }),
+    set(20, 12),
+    set(20, 10, { notes: 'first' }),
+    set(19, 10, { sets_completed: 2 }),
+    set(19, 10),
+  ];
+  const sessions = recentSessions(logs, 'push-ups');
+  assert.deepEqual(sessions.map(day => day.sets), [
+    [{ value: '2 × 10 reps', notes: 'first · last' }, { value: '1 × 12 reps', notes: '' }],
+    [{ value: '3 × 10 reps', notes: '' }],
+  ]);
+});
+
+test('different rep counts share a card in workout order until local midnight', () => {
+  const logs = [
+    set(21, 12, { logged_at: new Date(2026, 11, 21, 0, 1).toISOString() }),
+    set(20, 12, { logged_at: new Date(2026, 11, 20, 23, 59).toISOString() }),
+    set(20, 10),
+  ];
+  const sessions = recentSessions(logs, 'push-ups');
+  assert.equal(sessions.length, 2);
+  assert.deepEqual(sessions[1].sets.map(line => line.value), ['1 × 10 reps', '1 × 12 reps']);
+});
+
+test('the five-day limit includes every set on the fifth day and excludes other exercises', () => {
+  const logs = [set(7, 10, { progression_id: 'squats' }), ...[6, 5, 4, 3, 2, 2, 1].map(day => set(day, 10))];
+  const sessions = recentSessions(logs, 'push-ups');
+  assert.deepEqual(sessions.map(day => day.date.getDate()), [6, 5, 4, 3, 2]);
+  assert.equal(sessions[4].sets[0].value, '2 × 10 reps');
+});
+
+test('timed sets retain duration formatting', () => {
+  const logs = [65, 65, 30].map(seconds => set(20, null, { sets_completed: null, seconds_completed: seconds }));
+  const [session] = recentSessions(logs, 'push-ups');
+  assert.deepEqual(session.sets.map(line => line.value), ['1 × 30s', '2 × 1:05']);
+});
+
+test('cloud loads continue across a split day and stop once five days are complete', async () => {
+  const logs = Array.from({ length: 120 }, (_, index) => set(20 - Math.floor(index / 11), 10));
+  const offsets = [];
+  const loaded = await loadSessionLogs(async (offset, size) => {
+    offsets.push(offset);
+    return logs.slice(offset, offset + size);
+  });
+  assert.deepEqual(offsets, [0, 50]);
+  assert.equal(recentSessions(loaded, 'push-ups')[4].sets[0].value, '11 × 10 reps');
+});

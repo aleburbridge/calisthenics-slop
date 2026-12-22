@@ -71,19 +71,20 @@ export function isTimedHold(p: Progression): boolean {
   return p.gate_seconds != null;
 }
 
-export function logDisplayString(log: WorkoutLog): string {
+export function setDisplayString(log: WorkoutLog): string {
   if (log.seconds_completed != null) {
     const m = Math.floor(log.seconds_completed / 60);
     const s = log.seconds_completed % 60;
     return m > 0 ? `${m}:${String(s).padStart(2, '0')}` : `${log.seconds_completed}s`;
   }
-  if (log.reps_completed != null) {
-    if (log.sets_completed != null && log.sets_completed > 1) {
-      return `${log.sets_completed} × ${log.reps_completed} reps`;
-    }
-    return `${log.reps_completed} reps`;
-  }
-  return '—';
+  return log.reps_completed != null ? `${log.reps_completed} reps` : '—';
+}
+
+export function logDisplayString(log: WorkoutLog): string {
+  const value = setDisplayString(log);
+  return log.seconds_completed == null && log.reps_completed != null && (log.sets_completed ?? 0) > 1
+    ? `${log.sets_completed} × ${value}`
+    : value;
 }
 
 // Returns the recommended reps/seconds for the next session: last value +30%, capped at the gate.

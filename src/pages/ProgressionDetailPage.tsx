@@ -4,7 +4,8 @@ import { useApp } from '../AppContext';
 import { LogWorkoutModal } from '../components/LogWorkoutModal';
 import { Spinner } from '../components/Spinner';
 import { useFixAptGoals } from '../fixAptGoals';
-import { beginnerGateDisplayString, FIX_APT_SERIES_ID, gateDisplayString, isTimedHold, logDisplayString, SERIES_NAMES } from '../types';
+import { recentSessions } from '../recentSessions';
+import { beginnerGateDisplayString, FIX_APT_SERIES_ID, gateDisplayString, isTimedHold, SERIES_NAMES } from '../types';
 
 export function ProgressionDetailPage() {
   const { seriesId, progressionId } = useParams();
@@ -36,7 +37,7 @@ export function ProgressionDetailPage() {
   const inBeginner = app.isBeginnerPhase(progression);
   const ahead = !isFixApt && progression.step_number > Math.max(1, app.currentStep(progression.series_id));
   const aptGoal = isFixApt ? aptGoals.goalFor(progression) : null;
-  const recentLogs = app.logs.filter(log => log.progression_id === progression.id).slice(0, 5);
+  const sessions = recentSessions(app.logs, progression.id);
 
   return (
     <div className="page">
@@ -66,12 +67,12 @@ export function ProgressionDetailPage() {
             </div>
           )}
           <div className="exercise-instructions">
-            <section className="card detail-card">
+            <section>
               <h2 className="section-heading">Description</h2>
               <p>{progression.description}</p>
             </section>
 
-            <section className="card detail-card">
+            <section>
               <h2 className="section-heading">{inBeginner ? 'Beginner standard' : 'Progression goal'}</h2>
               {isFixApt ? (
                 <>
@@ -93,15 +94,21 @@ export function ProgressionDetailPage() {
             <h2 className="section-heading">Recent sessions</h2>
             <Link to="history" className="text-link">View history <span aria-hidden="true">›</span></Link>
           </div>
-          {recentLogs.length > 0 && (
+          {sessions.length > 0 && (
             <div className="log-list">
-              {recentLogs.map(log => (
-                <div key={log.id} className="log-row">
+              {sessions.map(({ date, sets }) => (
+                <div key={date.toDateString()} className="log-row">
                   <span className="log-row-date">
-                    {new Date(log.logged_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
+                    {date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
                   </span>
-                  <span className="log-row-val">{logDisplayString(log)}</span>
-                  {log.notes && <span className="log-row-note">{log.notes}</span>}
+                  <div className="session-sets">
+                    {sets.map(({ value, notes }) => (
+                      <div key={value} className="session-set">
+                        <span className="log-row-val">{value}</span>
+                        {notes && <span className="log-row-note">{notes}</span>}
+                      </div>
+                    ))}
+                  </div>
                 </div>
               ))}
             </div>

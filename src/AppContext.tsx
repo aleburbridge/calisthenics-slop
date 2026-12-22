@@ -4,6 +4,7 @@ import { supabase } from './supabase';
 import type { Progression, ProgressionRecord, UserProgressionStatus, WorkoutLog } from './types';
 import { FIX_APT_SERIES_ID, fixAptStepForToday } from './types';
 import { guestUserId, readGuestData, updateGuestData, watchGuestData } from './guestStorage';
+import { loadSessionLogs } from './recentSessions';
 import { beginnerUnlocks, loggedBeginnerStandards, meetsBeginnerStandard, progressAfterWorkout, withUpdatedStatus } from './progressionStatus';
 import guestProgressions from './guestProgressions.json';
 
@@ -171,14 +172,19 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     const { data: { user: u } } = await supabase.auth.getUser();
     if (u?.id !== userId || cloudUserIdRef.current !== userId || latestLogRequest.current !== request) return;
     setCloudLogs([]);
-    const { data } = await supabase
-      .from('workout_logs')
-      .select('*')
-      .eq('user_id', u.id)
-      .eq('progression_id', progressionId)
-      .order('logged_at', { ascending: false })
-      .limit(50);
-    if (data && cloudUserIdRef.current === userId && latestLogRequest.current === request) setCloudLogs(data);
+    const logs = await loadSessionLogs(async (offset, size) => {
+      if (cloudUserIdRef.current !== userId || latestLogRequest.current !== request) return null;
+      const { data } = await supabase
+        .from('workout_logs')
+        .select('*')
+        .eq('user_id', u.id)
+        .eq('progression_id', progressionId)
+        .order('logged_at', { ascending: false })
+        .order('id', { ascending: false })
+        .range(offset, offset + size - 1);
+      return data;
+    });
+    if (cloudUserIdRef.current === userId && latestLogRequest.current === request) setCloudLogs(logs);
   }, [userId]);
 
   const deleteHistory = useCallback(async (scope: HistoryScope) => {

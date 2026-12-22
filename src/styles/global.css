@@ -396,9 +396,10 @@ img { max-width: 100%; }
 .breadcrumb, .text-link { width: fit-content; color: var(--primary-hover); font-weight: 600; }
 .breadcrumb:hover, .text-link:hover { text-decoration: underline; text-underline-offset: 3px; }
 .detail-labels { display: flex; gap: 8px; margin-bottom: 8px; }
-.detail-card { display: grid; gap: 4px; padding: 16px; }
-.detail-card .section-heading { margin: 0; }
-.exercise-content, .exercise-instructions { display: grid; align-content: start; gap: 12px; }
+.detail-card { padding: 16px; }
+.detail-card, .exercise-instructions section { display: grid; gap: 4px; }
+.detail-card .section-heading, .exercise-instructions .section-heading { margin: 0; }
+.exercise-content, .exercise-instructions { display: grid; align-content: start; gap: 18px; }
 .exercise-image { display: grid; min-width: 0; place-items: center; overflow: hidden; background: var(--bg); }
 .exercise-image:has(img[hidden]) { display: none; }
 .prog-image { max-height: 300px; object-fit: contain; }
@@ -420,6 +421,9 @@ img { max-width: 100%; }
 }
 
 .log-row-date, .log-row-note { color: var(--muted); font-size: var(--fs-sm); }
+.log-row-date { flex: none; min-width: 6ch; }
+.session-sets { flex: 1; min-width: 0; display: grid; gap: 4px; }
+.session-set { display: flex; align-items: center; gap: 12px; min-width: 0; }
 .log-row-val { flex: none; font-weight: 650; }
 .log-row-note { min-width: 0; margin-left: auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
