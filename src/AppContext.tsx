@@ -2,7 +2,9 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import type { User } from '@supabase/supabase-js';
 import { supabase } from './supabase';
 import type { Progression, ProgressionRecord, UserProgressionStatus, WorkoutLog } from './types';
-import { FIX_APT_SERIES_ID, fixAptStepForToday } from './types';
+import { FIX_APT_SERIES_ID } from './types';
+import { useWorkoutDay } from './useWorkoutDay';
+import { workoutDayNumber, workoutMonthStart } from './workoutDay';
 import { guestUserId, readGuestData, updateGuestData, watchGuestData } from './guestStorage';
 import { loadSessionLogs } from './recentSessions';
 import { beginnerUnlocks, loggedBeginnerStandards, meetsBeginnerStandard, progressAfterWorkout, withUpdatedStatus } from './progressionStatus';
@@ -15,6 +17,7 @@ interface AppState {
   progressionRecords: ProgressionRecord[];
   userStatuses: UserProgressionStatus[];
   logs: WorkoutLog[];
+  workoutDay: Date;
   historyRevision: number;
   leaderboardRevision: number;
   isLoadingData: boolean;
@@ -56,6 +59,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [cloudEarned, setCloudEarned] = useState<string[]>([]);
   const [progressLoadFailed, setProgressLoadFailed] = useState(false);
   const [cloudLogs, setCloudLogs] = useState<WorkoutLog[]>([]);
+  const workoutDay = useWorkoutDay();
   const [historyRevision, setHistoryRevision] = useState(0);
   const [leaderboardRevision, setLeaderboardRevision] = useState(0);
   const [guestData, setGuestData] = useState(readGuestData);
@@ -180,8 +184,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         .eq('user_id', u.id)
         .eq('progression_id', progressionId);
       if (month) {
-        const start = new Date(month.getFullYear(), month.getMonth(), 1);
-        const end = new Date(month.getFullYear(), month.getMonth() + 1, 1);
+        const start = workoutMonthStart(month.getFullYear(), month.getMonth());
+        const end = workoutMonthStart(month.getFullYear(), month.getMonth() + 1);
         query.gte('logged_at', start.toISOString()).lt('logged_at', end.toISOString());
       }
       const { data } = await query
@@ -247,8 +251,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const statusFor = useCallback((seriesId: number) =>
     statusesRef.current.find(s => s.series_id === seriesId), []);
 
-  const currentStep = useCallback((seriesId: number) =>
-    seriesId === FIX_APT_SERIES_ID ? fixAptStepForToday() : (statusFor(seriesId)?.current_step ?? 0), [statusFor]);
+  const currentStep = useCallback((seriesId: number) => {
+    if (seriesId === FIX_APT_SERIES_ID) return (workoutDayNumber(workoutDay) % 2) + 1;
+    return statusFor(seriesId)?.current_step ?? 0;
+  }, [statusFor, workoutDay]);
 
   const isMastered = useCallback((seriesId: number) =>
     (statusFor(seriesId)?.current_step ?? 0) >= 11, [statusFor]);
@@ -305,7 +311,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         if (!data.active) throw new Error('Your guest session ended. Continue as guest to log this workout.');
         const logs = [workout, ...data.logs];
         const status = data.statuses.find(status => status.series_id === progression.series_id);
-        const progress = progressAfterWorkout(progression, status, logs);
+        const progress = progressAfterWorkout(progression, status, logs, new Date(workout.logged_at));
         if (!progress) return { ...data, logs };
         nextStep = progress.current_step;
         const statuses = withUpdatedStatus(data.statuses, workout, progression.series_id, progress);
@@ -340,7 +346,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     }
     try {
       const status = statusesRef.current.find(status => status.series_id === progression.series_id);
-      const progress = progressAfterWorkout(progression, status, [savedLog, ...logsRef.current]);
+      const progress = progressAfterWorkout(progression, status, [savedLog, ...logsRef.current], new Date(savedLog.logged_at));
       if (!progress) return;
 
       // Don't overwrite a step that changed on another device while this tab was open.
@@ -409,7 +415,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   return (
     <AppContext.Provider value={{
-      user, isGuest, progressions, progressionRecords, userStatuses, logs, historyRevision, leaderboardRevision, isLoadingData, progressLoadFailed, isLoadingAuth, authError, signUpSuccess, justUnlocked,
+      user, isGuest, progressions, progressionRecords, userStatuses, logs, workoutDay, historyRevision, leaderboardRevision, isLoadingData, progressLoadFailed, isLoadingAuth, authError, signUpSuccess, justUnlocked,
       signIn, signUp, signOut, continueAsGuest, clearAuthError, loadLogs, deleteHistory, refreshLeaderboard, saveWorkout, dismissUnlocked,
       currentStep, retryProgress, isMastered, beginnerMetCount, isBeginnerPhase, currentProgression, progressionsFor,
     }}>

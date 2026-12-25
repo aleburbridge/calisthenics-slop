@@ -36,7 +36,8 @@ Apply [the leaderboard username migration](./supabase/migration_leaderboard_user
 in the Supabase SQL editor to enable profile usernames and leaderboard entries.
 Then apply [the leaderboard streak migration](./supabase/migration_leaderboard_streaks.sql)
 to make current streaks available to the app. Reapply it on existing databases
-to exclude For Alex workouts from leaderboard streaks.
+to use the viewer’s local 3 a.m. cutoff for leaderboard streaks and Monday’s
+weekly set reset. For Alex workouts count toward weekly sets only.
 Apply [the leaderboard beginner standards migration](./supabase/migration_leaderboard_beginner_standards.sql)
 after the beginner gates and leaderboard migrations. Reapply it on existing databases
 before deploying version 1.0.11. It adds the logged_beginner_standards view and counts

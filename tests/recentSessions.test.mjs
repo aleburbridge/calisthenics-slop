@@ -27,15 +27,16 @@ test('same-day sets combine by rep count and keep notes with the matching line',
   ]);
 });
 
-test('different rep counts share a card in workout order until local midnight', () => {
+test('sets across midnight share the previous date until 3 a.m. local time', () => {
   const logs = [
-    set(21, 12, { logged_at: new Date(2026, 11, 21, 0, 1).toISOString() }),
+    set(21, 15, { logged_at: new Date(2026, 11, 21, 3).toISOString() }),
+    set(21, 12, { logged_at: new Date(2026, 11, 21, 2, 59).toISOString() }),
     set(20, 12, { logged_at: new Date(2026, 11, 20, 23, 59).toISOString() }),
     set(20, 10),
   ];
   const sessions = recentSessions(logs, 'push-ups');
-  assert.equal(sessions.length, 2);
-  assert.deepEqual(sessions[1].sets.map(line => line.value), ['1 × 10 reps', '1 × 12 reps']);
+  assert.deepEqual(sessions.map(session => session.date.getDate()), [21, 20]);
+  assert.deepEqual(sessions[1].sets.map(line => line.value), ['1 × 10 reps', '2 × 12 reps']);
 });
 
 test('the five-day limit includes every set on the fifth day and excludes other exercises', () => {

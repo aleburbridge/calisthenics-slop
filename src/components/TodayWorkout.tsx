@@ -15,7 +15,7 @@ interface Rec {
 
 export function TodayWorkout() {
   const app = useApp();
-  const { progressionRecords, historyRevision, currentProgression, isMastered } = app;
+  const { progressionRecords, workoutDay, historyRevision, currentProgression, isMastered } = app;
   const guestLogs = app.isGuest ? app.logs : null;
   const [rec, setRec] = useState<Rec | null>(null);
 
@@ -43,9 +43,7 @@ export function TodayWorkout() {
       }
       if (!lastSeriesId) return null;
 
-      const today = new Date();
-      today.setHours(0, 0, 0, 0);
-      const todayISO = today.toISOString();
+      const todayISO = workoutDay.toISOString();
       const lastProgression = currentProgression(lastSeriesId);
       let continueSeries = false;
 
@@ -99,7 +97,7 @@ export function TodayWorkout() {
       if (active) setRec(next);
     });
     return () => { active = false; };
-  }, [progressionRecords, guestLogs, historyRevision, currentProgression, isMastered]);
+  }, [progressionRecords, workoutDay, guestLogs, historyRevision, currentProgression, isMastered]);
 
   if (!rec) return null;
 

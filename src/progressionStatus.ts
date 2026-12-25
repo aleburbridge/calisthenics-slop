@@ -1,4 +1,5 @@
-import { FIX_APT_SERIES_ID, isToday } from './types.ts';
+import { FIX_APT_SERIES_ID } from './types.ts';
+import { workoutDayNumber } from './workoutDay.ts';
 import type { Progression, UserProgressionStatus, WorkoutLog } from './types.ts';
 
 type Progress = Pick<UserProgressionStatus, 'current_step' | 'beginner_done'>;
@@ -45,11 +46,15 @@ export function progressAfterWorkout(
   progression: Progression,
   status: UserProgressionStatus | undefined,
   logs: WorkoutLog[],
+  loggedAt = new Date(),
 ): Progress | null {
   const currentStep = status?.current_step ?? 1;
   if (progression.series_id === FIX_APT_SERIES_ID || progression.step_number !== currentStep) return null;
 
-  const today = logs.filter(log => log.progression_id === progression.id && isToday(log.logged_at));
+  const day = workoutDayNumber(loggedAt);
+  const today = logs.filter(log =>
+    log.progression_id === progression.id && workoutDayNumber(new Date(log.logged_at)) === day,
+  );
   if (!status?.beginner_done) {
     const { beginner_sets, beginner_reps, beginner_seconds } = progression;
     const hasBeginnerGate = beginner_seconds != null || (beginner_sets != null && beginner_reps != null);

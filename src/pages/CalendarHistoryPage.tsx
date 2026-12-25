@@ -1,9 +1,14 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useApp } from '../AppContext';
 import { SessionCard } from '../components/SessionCard';
 import { summarizeSets } from '../recentSessions';
+import { workoutDayStart, workoutMonthStart } from '../workoutDay';
 import { SERIES_NAMES, type WorkoutLog } from '../types';
+
+function dateKey(date: Date) {
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+}
 
 export function CalendarHistoryPage() {
   const { seriesId, progressionId } = useParams();
@@ -11,10 +16,11 @@ export function CalendarHistoryPage() {
 
   const progression = app.progressionRecords.find(p => p.id === progressionId);
   const retired = progression?.step_number === null;
-  const [displayedMonth, setDisplayedMonth] = useState(() => {
-    const now = new Date();
-    return new Date(now.getFullYear(), now.getMonth(), 1);
-  });
+  const [browsedMonth, setBrowsedMonth] = useState<Date | null>(null);
+  const currentYear = app.workoutDay.getFullYear();
+  const currentMonth = app.workoutDay.getMonth();
+  const displayedMonth = useMemo(() => browsedMonth ?? workoutMonthStart(currentYear, currentMonth),
+    [browsedMonth, currentYear, currentMonth]);
   const [selectedDate, setSelectedDate] = useState<string | null>(null);
 
   const knownProgressionId = progression?.id;
@@ -27,8 +33,7 @@ export function CalendarHistoryPage() {
   const logsByDay: Record<string, WorkoutLog[]> = {};
   for (const log of app.logs) {
     if (log.progression_id !== progressionId) continue;
-    const d = new Date(log.logged_at);
-    const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    const key = dateKey(workoutDayStart(new Date(log.logged_at)));
     if (!logsByDay[key]) logsByDay[key] = [];
     logsByDay[key].push(log);
   }
@@ -48,19 +53,11 @@ export function CalendarHistoryPage() {
   const monthTitle = displayedMonth.toLocaleString('en-US', { month: 'long', year: 'numeric' });
 
   function advanceMonth(delta: number) {
-    setDisplayedMonth(new Date(year, month + delta, 1));
+    setBrowsedMonth(workoutMonthStart(year, month + delta));
     setSelectedDate(null);
   }
 
-  function dayKey(day: number) {
-    return `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
-  }
-
-  const todayKey = (() => {
-    const now = new Date();
-    return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
-  })();
-
+  const todayKey = dateKey(app.workoutDay);
   const selectedLogs = selectedDate ? (logsByDay[selectedDate] ?? []) : [];
 
   return (
@@ -90,11 +87,12 @@ export function CalendarHistoryPage() {
           <div className="cal-grid">
             {cells.map((day, i) => {
               if (day === null) return <div key={i} aria-hidden="true" />;
-              const key = dayKey(day);
+              const date = new Date(year, month, day);
+              const key = dateKey(date);
               const count = logsByDay[key]?.reduce((total, log) => total + (log.sets_completed ?? 1), 0) ?? 0;
               const isSelected = selectedDate === key;
               const isToday = key === todayKey;
-              const dateName = new Date(year, month, day).toLocaleDateString('en-US', { month: 'long', day: 'numeric' });
+              const dateName = date.toLocaleDateString('en-US', { month: 'long', day: 'numeric' });
               const number = <span className={'cal-day-num' + (isToday ? ' today' : '')}>{day}</span>;
               return count > 0 ? (
                 <button
@@ -102,7 +100,10 @@ export function CalendarHistoryPage() {
                   className={'cal-cell' + (isSelected ? ' selected' : '')}
                   aria-label={dateName + ', ' + count + (count === 1 ? ' logged set' : ' logged sets')}
                   aria-pressed={isSelected}
-                  onClick={() => setSelectedDate(isSelected ? null : key)}
+                  onClick={() => {
+                    setBrowsedMonth(displayedMonth);
+                    setSelectedDate(isSelected ? null : key);
+                  }}
                 >
                   {number}
                   <span className="cal-dot" />

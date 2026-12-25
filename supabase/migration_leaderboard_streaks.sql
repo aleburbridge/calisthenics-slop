@@ -20,24 +20,34 @@ SECURITY DEFINER
 SET search_path = ''
 AS $$
   SELECT r.username, r.total_score, r.series_1, r.series_2, r.series_3,
-         r.series_4, r.series_5, r.series_6, r.is_current_user, r.weekly_sets,
+         r.series_4, r.series_5, r.series_6, r.is_current_user,
+         (
+           SELECT COALESCE(sum(COALESCE(w.sets_completed, 1)), 0)::int
+           FROM public.workout_logs w
+           WHERE w.user_id = p.user_id
+             AND w.logged_at >= ((date_trunc('week', calendar.today::timestamp) + interval '3 hours') AT TIME ZONE viewer_timezone)
+             AND w.logged_at <= now()
+         ) AS weekly_sets,
          streak.days
   FROM public.get_leaderboard_by_username() WITH ORDINALITY AS r
   JOIN public.profiles p ON lower(p.username) = lower(r.username)
-  CROSS JOIN (SELECT (now() AT TIME ZONE viewer_timezone)::date AS today) AS calendar
+  -- Shift local wall time so the day starts at 03:00 even across daylight saving changes.
+  CROSS JOIN (
+    SELECT ((now() AT TIME ZONE viewer_timezone) - interval '3 hours')::date AS today
+  ) AS calendar
   CROSS JOIN LATERAL (
     WITH RECURSIVE main_workouts AS NOT MATERIALIZED (
-      SELECT w.logged_at
+      SELECT w.logged_at, ((w.logged_at AT TIME ZONE viewer_timezone) - interval '3 hours')::date AS workout_day
       FROM public.workout_logs w
       JOIN public.progressions exercise ON exercise.id = w.progression_id
       WHERE w.user_id = p.user_id AND exercise.series_id BETWEEN 1 AND 6
     ), active_days(day) AS (
-      SELECT max((w.logged_at AT TIME ZONE viewer_timezone)::date)
+      SELECT max(w.workout_day)
       FROM main_workouts w
-      -- Broad UTC bounds use the log index. The local date comparison handles changes at midnight.
+      -- Broad UTC bounds use the log index. The local comparison enforces the 03:00 cutoff.
       WHERE w.logged_at >= ((calendar.today - 2)::timestamp AT TIME ZONE 'UTC')
         AND w.logged_at < ((calendar.today + 2)::timestamp AT TIME ZONE 'UTC')
-        AND (w.logged_at AT TIME ZONE viewer_timezone)::date BETWEEN calendar.today - 1 AND calendar.today
+        AND w.workout_day BETWEEN calendar.today - 1 AND calendar.today
 
       UNION ALL
 
@@ -48,7 +58,7 @@ AS $$
         FROM main_workouts w
         WHERE w.logged_at >= ((d.day - 2)::timestamp AT TIME ZONE 'UTC')
           AND w.logged_at < ((d.day + 1)::timestamp AT TIME ZONE 'UTC')
-          AND (w.logged_at AT TIME ZONE viewer_timezone)::date = d.day - 1
+          AND w.workout_day = d.day - 1
       )
     )
     SELECT count(day)::int AS days FROM active_days

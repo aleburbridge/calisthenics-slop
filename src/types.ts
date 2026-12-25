@@ -41,12 +41,6 @@ export const SERIES_NAMES = ['Push-ups', 'Squats', 'Pull-ups', 'Leg Raises', 'Br
 // Fix APT alternates between two exercises daily rather than progressing through steps.
 export const FIX_APT_SERIES_ID = 7;
 
-// 1 or 2 — which of the two Fix APT exercises (step_number) is "today's", alternating by calendar day.
-export function fixAptStepForToday(): number {
-  const dayNumber = Math.floor(Date.now() / 86_400_000);
-  return (dayNumber % 2) + 1;
-}
-
 export function gateDisplayString(p: Progression): string {
   if (p.gate_seconds != null) return formatSecondsGoal(p.gate_seconds, 'GOAL');
   if (p.gate_sets != null && p.gate_reps != null) return `GOAL: ${p.gate_sets}×${p.gate_reps}`;
@@ -83,12 +77,4 @@ export function setDisplayString(log: WorkoutLog): string {
 // Returns the recommended reps/seconds for the next session: last value +30%, capped at the gate.
 export function calcRecommended(lastValue: number, gateValue: number): number {
   return Math.min(Math.ceil(lastValue * 1.3), gateValue);
-}
-
-export function isToday(dateStr: string): boolean {
-  const d = new Date(dateStr);
-  const now = new Date();
-  return d.getFullYear() === now.getFullYear() &&
-    d.getMonth() === now.getMonth() &&
-    d.getDate() === now.getDate();
 }

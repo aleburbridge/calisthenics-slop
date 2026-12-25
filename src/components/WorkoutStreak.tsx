@@ -2,19 +2,14 @@ import { useEffect, useMemo, useState } from 'react';
 import { useApp } from '../AppContext';
 import { supabase } from '../supabase';
 import { FIX_APT_SERIES_ID } from '../types';
-import { countWorkoutStreak, localDayNumber } from '../workoutStreak';
-
-function nextMidnight(date: Date): Date {
-  const midnight = new Date(date);
-  midnight.setHours(24, 0, 0, 0);
-  return midnight;
-}
+import { countWorkoutStreak } from '../workoutStreak';
+import { workoutDayNumber, workoutDayStart } from '../workoutDay';
 
 async function loadWorkoutStreak(userId: string, date: Date, signal: AbortSignal): Promise<number | null> {
-  const today = localDayNumber(date);
+  const today = workoutDayNumber(date);
   const days = new Set<number>();
   const pageSize = 500;
-  let before = nextMidnight(date).toISOString();
+  let before = workoutDayStart(date, 1).toISOString();
 
   while (!signal.aborted) {
     const { data, error } = await supabase.from('workout_logs')
@@ -27,53 +22,23 @@ async function loadWorkoutStreak(userId: string, date: Date, signal: AbortSignal
       .abortSignal(signal);
     if (error) return null;
 
-    for (const log of data) days.add(localDayNumber(new Date(log.logged_at)));
+    for (const log of data) days.add(workoutDayNumber(new Date(log.logged_at)));
     const streak = countWorkoutStreak(days, today);
     if (data.length < pageSize) return streak;
 
     // Logs with the same timestamp already count toward the same day.
     before = data[data.length - 1].logged_at;
     const firstMissingDay = today - streak - (days.has(today) ? 0 : 1);
-    if (localDayNumber(new Date(before)) < firstMissingDay) return streak;
+    if (workoutDayNumber(new Date(before)) < firstMissingDay) return streak;
   }
 
   return null;
 }
 
-export function useLocalWorkoutDate(): Date {
-  const [date, setDate] = useState(() => new Date());
-
-  useEffect(() => {
-    let midnightTimer: number;
-    function scheduleMidnight(now: Date) {
-      window.clearTimeout(midnightTimer);
-      midnightTimer = window.setTimeout(refresh, nextMidnight(now).getTime() - now.getTime());
-    }
-    function refresh() {
-      const now = new Date();
-      setDate(now);
-      scheduleMidnight(now);
-    }
-    function refreshWhenVisible() {
-      if (document.visibilityState === 'visible') refresh();
-    }
-
-    scheduleMidnight(new Date());
-    document.addEventListener('visibilitychange', refreshWhenVisible);
-    return () => {
-      window.clearTimeout(midnightTimer);
-      document.removeEventListener('visibilitychange', refreshWhenVisible);
-    };
-  }, []);
-
-  return date;
-}
-
 export function useWorkoutStreak(): number | null | undefined {
-  const { user, isGuest, logs, historyRevision, progressionRecords } = useApp();
+  const { user, isGuest, logs, historyRevision, progressionRecords, workoutDay: date } = useApp();
   const userId = user?.id;
   const guestLogs = isGuest ? logs : null;
-  const date = useLocalWorkoutDate();
   const [cloud, setCloud] = useState<{ userId: string; streak: number | null }>();
 
   useEffect(() => {
@@ -92,9 +57,9 @@ export function useWorkoutStreak(): number | null | undefined {
       .map(progression => progression.id));
     const days = new Set<number>();
     for (const log of guestLogs) {
-      if (mainExercises.has(log.progression_id)) days.add(localDayNumber(new Date(log.logged_at)));
+      if (mainExercises.has(log.progression_id)) days.add(workoutDayNumber(new Date(log.logged_at)));
     }
-    return countWorkoutStreak(days, localDayNumber(date));
+    return countWorkoutStreak(days, workoutDayNumber(date));
   }, [guestLogs, progressionRecords, date]);
 
   return isGuest ? guestStreak : cloud?.userId === userId ? cloud?.streak : undefined;

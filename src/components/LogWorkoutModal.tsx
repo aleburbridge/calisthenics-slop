@@ -4,7 +4,7 @@ import { Spinner } from './Spinner';
 import { useApp } from '../AppContext';
 import type { FixAptGoal } from '../fixAptGoals';
 import type { Progression } from '../types';
-import { FIX_APT_SERIES_ID, beginnerGateDisplayString, calcRecommended, gateDisplayString, isTimedHold, isToday } from '../types';
+import { FIX_APT_SERIES_ID, beginnerGateDisplayString, calcRecommended, gateDisplayString, isTimedHold } from '../types';
 
 interface Props {
   progression: Progression;
@@ -27,7 +27,7 @@ export function LogWorkoutModal({ progression, aptGoal, loadingAptGoal, onClose 
   // ── Recommendation ────────────────────────────────────────────────
   // Most recent log from a previous day (not today)
   const logs = app.logs.filter(log => log.progression_id === progression.id);
-  const lastPrevLog = logs.find(l => !isToday(l.logged_at));
+  const lastPrevLog = logs.find(log => new Date(log.logged_at) < app.workoutDay);
   const isMastered = app.isMastered(progression.series_id);
 
   const recReps = (() => {

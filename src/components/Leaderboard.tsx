@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '../supabase';
 import { Spinner } from './Spinner';
-import { StreakIcon, useLocalWorkoutDate } from './WorkoutStreak';
+import { useApp } from '../AppContext';
+import { StreakIcon } from './WorkoutStreak';
 
 interface LeaderboardEntry {
   username: string;
@@ -16,7 +17,7 @@ export function Leaderboard({ userId }: { userId: string }) {
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
   const [needsUsername, setNeedsUsername] = useState(false);
-  const date = useLocalWorkoutDate();
+  const { workoutDay } = useApp();
 
   useEffect(() => {
     const controller = new AbortController();
@@ -29,7 +30,7 @@ export function Leaderboard({ userId }: { userId: string }) {
       setLoading(false);
     });
     return () => controller.abort();
-  }, [date]);
+  }, [workoutDay]);
 
   useEffect(() => {
     const controller = new AbortController();

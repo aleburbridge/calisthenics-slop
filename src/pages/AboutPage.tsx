@@ -34,6 +34,10 @@ export function AboutPage() {
           <h2 className="section-heading">Changelog</h2>
           <ul>
             <li>
+              <time dateTime="2026-12-25">December 25, 2026</time>. Workout days now start at 3 a.m. local time.
+              Sets logged between midnight and 3 a.m. count toward the previous day’s history and streak.
+            </li>
+            <li>
               <time dateTime="2026-12-22">December 22, 2026</time>. Replaced the generated images for both
               wall-supported squats, Dead Bugs and Posterior Tilt Plank with unedited photos and updated their captions.
             </li>
@@ -92,6 +96,10 @@ export function AboutPage() {
         <section className="card detail-card">
           <h2 className="section-heading">Program changes</h2>
           <ul>
+            <li>
+              <time dateTime="2026-12-25">December 25, 2026</time>. Daily set goals and the Fix APT rotation
+              now reset at 3 a.m. local time. Sets on either side of midnight can count toward the same goal.
+            </li>
             <li>
               <time dateTime="2026-12-18">December 18, 2026</time>. Meeting a beginner standard out of order unlocks
               just that exercise and adds one point. Past practice logs count too. Your current step stays the same.

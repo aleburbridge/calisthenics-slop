@@ -1,3 +1,4 @@
+import { workoutDayStart } from './workoutDay.ts';
 import { setDisplayString, type WorkoutLog } from './types.ts';
 
 const sessionLimit = 5;
@@ -9,14 +10,14 @@ export async function loadSessionLogs(
 ) {
   const pageSize = 50;
   const logs: WorkoutLog[] = [];
-  const days = new Set<string>();
+  const days = new Set<number>();
   while (scope === 'month' || days.size <= sessionLimit) {
     const page = await fetchPage(logs.length, pageSize);
     if (!page) break;
     logs.push(...page);
     if (page.length < pageSize) break;
     if (scope === 'recent') {
-      for (const log of page) days.add(new Date(log.logged_at).toDateString());
+      for (const log of page) days.add(workoutDayStart(new Date(log.logged_at)).getTime());
     }
   }
   return logs;
@@ -40,10 +41,10 @@ export function summarizeSets(logs: readonly WorkoutLog[]) {
 }
 
 export function recentSessions(logs: WorkoutLog[], progressionId: string) {
-  const days = new Map<string, WorkoutLog[]>();
+  const days = new Map<number, WorkoutLog[]>();
   for (const log of logs) {
     if (log.progression_id !== progressionId) continue;
-    const day = new Date(log.logged_at).toDateString();
+    const day = workoutDayStart(new Date(log.logged_at)).getTime();
     const entries = days.get(day);
     if (entries) {
       entries.push(log);
@@ -52,8 +53,8 @@ export function recentSessions(logs: WorkoutLog[], progressionId: string) {
       days.set(day, [log]);
     }
   }
-  return Array.from(days.values(), entries => ({
-    date: new Date(entries[0].logged_at),
+  return Array.from(days, ([day, entries]) => ({
+    date: new Date(day),
     sets: summarizeSets(entries),
   }));
 }
