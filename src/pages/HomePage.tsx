@@ -1,6 +1,7 @@
 import { useApp } from '../AppContext';
 import { SeriesCardLink } from '../components/SeriesCardLink';
 import { Leaderboard } from '../components/Leaderboard';
+import { LastWorkout } from '../components/LastWorkout';
 import { TodayWorkout } from '../components/TodayWorkout';
 import { FIX_APT_SERIES_ID, SERIES_NAMES } from '../types';
 
@@ -26,7 +27,10 @@ export function HomePage() {
         </section>
         <hr className="dashboard-divider" />
         <div className="dashboard-bottom">
-          {!isGuest && user && <Leaderboard key={`${user.id}:${historyRevision}:${leaderboardRevision}`} userId={user.id} />}
+          <div className="dashboard-history">
+            {!isGuest && user && <Leaderboard key={`${user.id}:${historyRevision}:${leaderboardRevision}`} userId={user.id} />}
+            <LastWorkout key={user?.id} />
+          </div>
           <TodayWorkout />
         </div>
       </div>

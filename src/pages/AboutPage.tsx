@@ -34,6 +34,10 @@ export function AboutPage() {
           <h2 className="section-heading">Changelog</h2>
           <ul>
             <li>
+              <time dateTime="2026-12-25">December 25, 2026</time>. Last workout on the home page shows your
+              previous workout day’s sets, reps and hold times. Select an exercise name to open it.
+            </li>
+            <li>
               <time dateTime="2026-12-25">December 25, 2026</time>. Workout days now start at 3 a.m. local time.
               Sets logged between midnight and 3 a.m. count toward the previous day’s history and streak.
             </li>

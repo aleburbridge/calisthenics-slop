@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { loadSessionLogs, recentSessions, summarizeSets } from '../src/recentSessions.ts';
+import { lastWorkout, loadSessionLogs, recentSessions, summarizeSets } from '../src/recentSessions.ts';
 
 function set(day, reps, overrides = {}) {
   return {
@@ -11,6 +11,42 @@ function set(day, reps, overrides = {}) {
     ...overrides,
   };
 }
+
+test('last workout skips today and rest days and groups all exercises from one workout day', () => {
+  const logs = [
+    set(24, 15),
+    set(21, 8, { logged_at: new Date(2026, 11, 21, 2, 59).toISOString() }),
+    set(20, null, { progression_id: 'plank', seconds_completed: 65, sets_completed: null }),
+    set(20, 10, { sets_completed: 2 }),
+    set(20, 10, { logged_at: new Date(2026, 11, 20, 3).toISOString() }),
+    set(20, 5, { logged_at: new Date(2026, 11, 20, 2, 59).toISOString() }),
+  ];
+  assert.deepEqual(lastWorkout(logs, new Date(2026, 11, 24, 3)), {
+    date: new Date(2026, 11, 20, 3),
+    exercises: [
+      { progressionId: 'push-ups', sets: ['3 × 10 reps', '1 × 8 reps'] },
+      { progressionId: 'plank', sets: ['1 × 1:05'] },
+    ],
+  });
+});
+
+test('last workout stays empty until the first workout day ends', () => {
+  const today = new Date(2026, 11, 24, 3);
+  assert.equal(lastWorkout([], today), null);
+  assert.equal(lastWorkout([set(24, 10, { logged_at: today.toISOString() })], today), null);
+});
+
+test('last workout loads every set across pages and stops after reaching an older day', async () => {
+  const logs = Array.from({ length: 120 }, (_, index) => set(index < 51 ? 20 : 19, 10));
+  const offsets = [];
+  const loaded = await loadSessionLogs(async (offset, size) => {
+    offsets.push(offset);
+    return logs.slice(offset, offset + size);
+  }, 'last');
+  assert.deepEqual(offsets, [0, 50]);
+  const workout = lastWorkout(loaded, new Date(2026, 11, 21, 3));
+  assert.deepEqual(workout.exercises[0].sets, ['51 × 10 reps']);
+});
 
 test('same-day sets combine by rep count and keep notes with the matching line', () => {
   const logs = [
